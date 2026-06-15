@@ -1,0 +1,22 @@
+{
+  "name": "nether-portal-launcher",
+  "version": "0.1.0",
+  "description": "Nether Portal Launcher for Minecraft Java Edition with account, version, content and launch management.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "check": "node scripts/validate.js",
+    "test": "node --test tests/*.test.js",
+    "production-test": "node scripts/production-smoke.js",
+    "package": "node scripts/package.js"
+  },
+  "keywords": [
+    "minecraft",
+    "launcher",
+    "nether-portal-launcher"
+  ]
+}
