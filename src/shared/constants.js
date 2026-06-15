@@ -1,0 +1,57 @@
+export const PROJECT_NAME = 'Nether Portal Launcher';
+export const PROJECT_VERSION = '0.1.1';
+export const STATE_FILE = 'state.json';
+export const ACCOUNTS_FILE = 'accounts.vault.json';
+export const COMMUNITY_FILE = 'community.json';
+export const DOWNLOAD_STATE_FILE = 'downloads.json';
+export const SETTINGS_STATE_FILE = 'settings.json';
+export const INSTANCES_FILE = 'instances.json';
+export const SERVERS_FILE = 'servers.json';
+export const BACKUP_INDEX_FILE = 'backups.json';
+export const ROUTES = Object.freeze({
+  health: '/api/health',
+  state: '/api/state',
+  accounts: '/api/accounts',
+  microsoftDevice: '/api/accounts/microsoft/device',
+  microsoftPoll: '/api/accounts/microsoft/poll',
+  yggdrasil: '/api/accounts/yggdrasil',
+  versions: '/api/minecraft/versions',
+  installVersion: '/api/minecraft/install',
+  launchPlan: '/api/minecraft/launch-plan',
+  launch: '/api/minecraft/launch',
+  resources: '/api/content/resources',
+  loaders: '/api/content/loaders',
+  downloads: '/api/downloads',
+  community: '/api/community',
+  updates: '/api/updates',
+  settings: '/api/settings',
+  instances: '/api/instances',
+  backups: '/api/backups',
+  servers: '/api/servers',
+  diagnostics: '/api/diagnostics',
+  environment: '/api/environment'
+});
+export const NAV_ITEMS = Object.freeze(['home', 'download', 'manage', 'community', 'settings']);
+export const DOWNLOAD_CATEGORIES = Object.freeze(['game', 'mods', 'modpacks', 'shaders', 'controls']);
+export const SETTINGS_GROUPS = Object.freeze([
+  'accounts-skins',
+  'java-runtime',
+  'launch-instances',
+  'window-performance',
+  'appearance-language',
+  'downloads-network',
+  'content-loaders',
+  'backup-restore',
+  'environment-variables',
+  'servers-authentication',
+  'debug-logs',
+  'updates-shortcuts'
+]);
+export const LOADER_TYPES = Object.freeze(['none', 'fabric', 'forge', 'neoforge', 'quilt', 'optifine']);
+export const OS_NAMES = Object.freeze({
+  win32: 'windows',
+  darwin: 'osx',
+  linux: 'linux',
+  freebsd: 'linux',
+  openbsd: 'linux'
+});
