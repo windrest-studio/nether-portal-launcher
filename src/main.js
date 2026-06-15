@@ -1,0 +1,49 @@
+import { loadConfig } from './backend/config.js';
+import { AccountStore } from './backend/accounts/accountStore.js';
+import { DownloadQueue } from './backend/downloads/downloadQueue.js';
+import { VersionService } from './backend/minecraft/versionService.js';
+import { LauncherService } from './backend/minecraft/launcher.js';
+import { ContentService } from './backend/content/contentService.js';
+import { CommunityStore } from './backend/community/communityStore.js';
+import { UpdateService } from './backend/updates/updateService.js';
+import { SettingsStore } from './backend/settings/settingsStore.js';
+import { InstanceStore } from './backend/instances/instanceStore.js';
+import { BackupService } from './backend/backup/backupService.js';
+import { ServerStore } from './backend/servers/serverStore.js';
+import { DiagnosticService } from './backend/diagnostics/diagnosticService.js';
+import { Router } from './backend/http/router.js';
+import { registerApi } from './backend/http/apiHandlers.js';
+
+export async function start() {
+  const config = await loadConfig();
+  const accountStore = new AccountStore(config);
+  await accountStore.load();
+  const downloadQueue = new DownloadQueue(config);
+  const versionService = new VersionService(config, downloadQueue);
+  const launcherService = new LauncherService(config, versionService, accountStore);
+  const contentService = new ContentService(config);
+  const communityStore = new CommunityStore();
+  await communityStore.load();
+  const updateService = new UpdateService(config);
+  const settingsStore = new SettingsStore();
+  await settingsStore.load();
+  const instanceStore = new InstanceStore();
+  await instanceStore.load();
+  const backupService = new BackupService();
+  await backupService.load();
+  const serverStore = new ServerStore();
+  await serverStore.load();
+  const diagnosticService = new DiagnosticService(config);
+  const router = new Router(config);
+  registerApi(router, { config, accountStore, downloadQueue, versionService, launcherService, contentService, communityStore, updateService, settingsStore, instanceStore, backupService, serverStore, diagnosticService });
+  const server = await router.listen();
+  console.log(`${config.app.name} ${config.app.version} is available at http://${config.app.host}:${config.app.port}`);
+  return { server, config };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  start().catch(error => {
+    console.error(error.stack || error.message);
+    process.exit(1);
+  });
+}
