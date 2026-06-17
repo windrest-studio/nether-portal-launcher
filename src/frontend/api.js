@@ -1,0 +1,34 @@
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+
+export const api = {
+  state: () => request('/api/state'),
+  accounts: () => request('/api/accounts'),
+  accountAction: body => request('/api/accounts', { method: 'POST', body }),
+  versions: force => request(`/api/minecraft/versions${force ? '?force=true' : ''}`),
+  install: versionId => request('/api/minecraft/install', { method: 'POST', body: { versionId } }),
+  launchPlan: body => request('/api/minecraft/launch-plan', { method: 'POST', body }),
+  launch: body => request('/api/minecraft/launch', { method: 'POST', body }),
+  resources: params => request(`/api/content/resources?${new URLSearchParams(params)}`),
+  loaders: gameVersion => request(`/api/content/loaders?${new URLSearchParams({ gameVersion })}`),
+  downloads: () => request('/api/downloads'),
+  community: params => request(`/api/community?${new URLSearchParams(params)}`),
+  communityAction: body => request('/api/community', { method: 'POST', body }),
+  updates: () => request('/api/updates'),
+  settings: () => request('/api/settings'),
+  instances: () => request('/api/instances'),
+  instanceAction: body => request('/api/instances', { method: 'POST', body }),
+  backups: () => request('/api/backups'),
+  backupAction: body => request('/api/backups', { method: 'POST', body }),
+  servers: () => request('/api/servers'),
+  serverAction: body => request('/api/servers', { method: 'POST', body }),
+  diagnostics: params => request(`/api/diagnostics?${new URLSearchParams(params || {})}`)
+};
