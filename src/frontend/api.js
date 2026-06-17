@@ -9,26 +9,38 @@ async function request(path, options = {}) {
   return data;
 }
 
+function query(params = {}) {
+  return new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''))).toString();
+}
+
 export const api = {
+  health: () => request('/api/health'),
   state: () => request('/api/state'),
   accounts: () => request('/api/accounts'),
   accountAction: body => request('/api/accounts', { method: 'POST', body }),
+  microsoftDevice: () => request('/api/accounts/microsoft/device', { method: 'POST', body: {} }),
+  microsoftPoll: deviceCode => request('/api/accounts/microsoft/poll', { method: 'POST', body: { deviceCode } }),
   versions: force => request(`/api/minecraft/versions${force ? '?force=true' : ''}`),
   install: versionId => request('/api/minecraft/install', { method: 'POST', body: { versionId } }),
   launchPlan: body => request('/api/minecraft/launch-plan', { method: 'POST', body }),
   launch: body => request('/api/minecraft/launch', { method: 'POST', body }),
-  resources: params => request(`/api/content/resources?${new URLSearchParams(params)}`),
-  loaders: gameVersion => request(`/api/content/loaders?${new URLSearchParams({ gameVersion })}`),
+  resources: params => request(`/api/content/resources?${query(params)}`),
+  resourceDetails: params => request(`/api/content/details?${query(params)}`),
+  installResource: body => request('/api/content/install', { method: 'POST', body }),
+  modpackManifest: body => request('/api/content/modpack', { method: 'POST', body }),
+  loaders: gameVersion => request(`/api/content/loaders?${query({ gameVersion })}`),
   downloads: () => request('/api/downloads'),
-  community: params => request(`/api/community?${new URLSearchParams(params)}`),
+  community: params => request(`/api/community?${query(params)}`),
   communityAction: body => request('/api/community', { method: 'POST', body }),
   updates: () => request('/api/updates'),
   settings: () => request('/api/settings'),
+  updateSettings: (group, values) => request('/api/settings', { method: 'POST', body: { group, values } }),
+  interfaceProfile: () => request('/api/interface/profile'),
   instances: () => request('/api/instances'),
   instanceAction: body => request('/api/instances', { method: 'POST', body }),
   backups: () => request('/api/backups'),
   backupAction: body => request('/api/backups', { method: 'POST', body }),
   servers: () => request('/api/servers'),
   serverAction: body => request('/api/servers', { method: 'POST', body }),
-  diagnostics: params => request(`/api/diagnostics?${new URLSearchParams(params || {})}`)
+  diagnostics: params => request(`/api/diagnostics?${query(params || {})}`)
 };

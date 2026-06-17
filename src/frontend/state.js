@@ -6,12 +6,22 @@ export const appState = {
   accounts: { selectedAccountId: '', accounts: [] },
   downloads: [],
   resources: [],
+  content: [],
   community: [],
+  instances: { selectedInstanceId: '', instances: [], selected: null, modHealth: { total: 0, enabled: 0, conflicts: [], status: 'healthy' } },
+  servers: [],
   settings: null,
+  interfaceProfile: null,
   widgetVisible: true,
   downloadCategory: 'game',
   downloadSort: 'latest',
+  downloadQuery: '',
+  downloadSource: 'auto',
   communityFilter: 'recommended',
+  communitySort: 'latest',
+  managementGroup: 'instances',
+  settingsGroup: 'accounts-skins',
+  viewport: { className: 'desktop', orientation: 'landscape', coarsePointer: false },
   listeners: new Set()
 };
 
@@ -27,4 +37,20 @@ export function subscribe(listener) {
 
 export function selectedAccount() {
   return appState.accounts.accounts.find(account => account.id === appState.accounts.selectedAccountId) || null;
+}
+
+export function selectedInstance() {
+  return appState.instances.selected || appState.instances.instances.find(instance => instance.id === appState.instances.selectedInstanceId) || null;
+}
+
+export function selectedRuntime() {
+  const instance = selectedInstance();
+  const settings = appState.settings?.user || appState.settings || {};
+  const runtime = settings.runtime || {};
+  return {
+    javaPath: instance?.javaPath || runtime.perVersionJavaPath?.[instance?.versionId || appState.selectedVersionId] || runtime.globalJavaPath || '',
+    minMemoryMb: instance?.memoryMinMb || runtime.minMemoryMb || 1024,
+    maxMemoryMb: instance?.memoryMaxMb || runtime.maxMemoryMb || 4096,
+    jvmArguments: runtime.jvmArguments || ''
+  };
 }

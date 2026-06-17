@@ -1,9 +1,17 @@
 {
   "name": "Nether Portal Launcher",
   "short_name": "NPL",
+  "description": "Minecraft Java Edition launcher with account, instance, content and launch management.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#48BDFB",
-  "icons": []
+  "icons": [
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
