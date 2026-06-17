@@ -1,5 +1,5 @@
 export const PROJECT_NAME = 'Nether Portal Launcher';
-export const PROJECT_VERSION = '0.7.5';
+export const PROJECT_VERSION = '0.7.6';
 export const STATE_FILE = 'state.json';
 export const ACCOUNTS_FILE = 'accounts.vault.json';
 export const COMMUNITY_FILE = 'community.json';
@@ -8,6 +8,7 @@ export const SETTINGS_STATE_FILE = 'settings.json';
 export const INSTANCES_FILE = 'instances.json';
 export const SERVERS_FILE = 'servers.json';
 export const BACKUP_INDEX_FILE = 'backups.json';
+export const CONTENT_INDEX_FILE = 'content-index.json';
 export const ROUTES = Object.freeze({
   health: '/api/health',
   state: '/api/state',
@@ -20,6 +21,9 @@ export const ROUTES = Object.freeze({
   launchPlan: '/api/minecraft/launch-plan',
   launch: '/api/minecraft/launch',
   resources: '/api/content/resources',
+  resourceDetails: '/api/content/details',
+  installResource: '/api/content/install',
+  modpackManifest: '/api/content/modpack',
   loaders: '/api/content/loaders',
   downloads: '/api/downloads',
   community: '/api/community',
@@ -29,9 +33,10 @@ export const ROUTES = Object.freeze({
   backups: '/api/backups',
   servers: '/api/servers',
   diagnostics: '/api/diagnostics',
-  environment: '/api/environment'
+  environment: '/api/environment',
+  interfaceProfile: '/api/interface/profile'
 });
-export const NAV_ITEMS = Object.freeze(['home', 'download', 'manage', 'community', 'settings']);
+export const NAV_ITEMS = Object.freeze(['home', 'download', 'community', 'manage', 'settings']);
 export const DOWNLOAD_CATEGORIES = Object.freeze(['game', 'mods', 'modpacks', 'shaders', 'controls']);
 export const SETTINGS_GROUPS = Object.freeze([
   'accounts-skins',
@@ -47,6 +52,7 @@ export const SETTINGS_GROUPS = Object.freeze([
   'debug-logs',
   'updates-shortcuts'
 ]);
+export const MANAGEMENT_GROUPS = Object.freeze(['instances', 'mods', 'resourcepacks', 'shaderpacks', 'worlds', 'servers', 'modpacks']);
 export const LOADER_TYPES = Object.freeze(['none', 'fabric', 'forge', 'neoforge', 'quilt', 'optifine']);
 export const OS_NAMES = Object.freeze({
   win32: 'windows',

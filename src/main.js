@@ -21,7 +21,8 @@ export async function start() {
   const downloadQueue = new DownloadQueue(config);
   const versionService = new VersionService(config, downloadQueue);
   const launcherService = new LauncherService(config, versionService, accountStore);
-  const contentService = new ContentService(config);
+  const contentService = new ContentService(config, downloadQueue);
+  await contentService.index.load();
   const communityStore = new CommunityStore();
   await communityStore.load();
   const updateService = new UpdateService(config);

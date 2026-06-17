@@ -1,6 +1,7 @@
 import { ROUTES } from '../../shared/constants.js';
 import { redactConfig } from '../config.js';
 import { requestMicrosoftDeviceCode, pollMicrosoftDeviceCode } from '../accounts/microsoftAuth.js';
+import { summarizeModHealth } from '../minecraft/modConflictService.js';
 
 export function registerApi(router, services) {
   const { config, accountStore, versionService, launcherService, contentService, downloadQueue, communityStore, updateService, settingsStore, instanceStore, backupService, serverStore, diagnosticService } = services;
@@ -14,11 +15,13 @@ export function registerApi(router, services) {
     downloads: downloadQueue.list(),
     instances: instanceStore.list(),
     servers: serverStore.list(),
-    settings: settingsStore.snapshot()
+    settings: settingsStore.snapshot(),
+    content: contentService.index.list()
   }}));
 
   router.register('GET', ROUTES.settings, async () => ({ body: { config: redactConfig(config), user: settingsStore.snapshot() } }));
   router.register('POST', ROUTES.settings, async ({ body }) => ({ body: await settingsStore.update(body.group, body.values || {}) }));
+  router.register('GET', ROUTES.interfaceProfile, async () => ({ body: settingsStore.interfaceProfile() }));
 
   router.register('GET', ROUTES.accounts, async () => ({ body: accountStore.listPublic() }));
   router.register('POST', ROUTES.accounts, async ({ body }) => {
@@ -47,7 +50,21 @@ export function registerApi(router, services) {
   router.register('POST', ROUTES.launchPlan, async ({ body }) => ({ body: await launcherService.buildLaunchPlan(body) }));
   router.register('POST', ROUTES.launch, async ({ body }) => ({ body: await launcherService.launch(body) }));
 
-  router.register('GET', ROUTES.resources, async ({ url }) => ({ body: await contentService.searchResources({ category: url.searchParams.get('category') || 'mods', query: url.searchParams.get('q') || '', sort: url.searchParams.get('sort') || 'latest', version: url.searchParams.get('version') || '' }) }));
+  router.register('GET', ROUTES.resources, async ({ url }) => ({ body: await contentService.searchResources({
+    category: url.searchParams.get('category') || 'mods',
+    query: url.searchParams.get('q') || '',
+    sort: url.searchParams.get('sort') || 'latest',
+    version: url.searchParams.get('version') || '',
+    loader: url.searchParams.get('loader') || '',
+    source: url.searchParams.get('source') || 'auto'
+  }) }));
+  router.register('GET', ROUTES.resourceDetails, async ({ url }) => ({ body: await contentService.resourceDetails({
+    source: url.searchParams.get('source') || 'Modrinth',
+    id: url.searchParams.get('id') || '',
+    category: url.searchParams.get('category') || 'mods'
+  }) }));
+  router.register('POST', ROUTES.installResource, async ({ body }) => ({ body: await contentService.installResource(body) }));
+  router.register('POST', ROUTES.modpackManifest, async ({ body }) => ({ body: await contentService.modpackManifest(body) }));
   router.register('GET', ROUTES.loaders, async ({ url }) => ({ body: await contentService.loaderMetadata(url.searchParams.get('gameVersion') || '') }));
 
   router.register('GET', ROUTES.downloads, async () => ({ body: downloadQueue.list() }));
@@ -59,7 +76,11 @@ export function registerApi(router, services) {
     throw new Error('Unsupported community action');
   });
 
-  router.register('GET', ROUTES.instances, async () => ({ body: instanceStore.list() }));
+  router.register('GET', ROUTES.instances, async () => {
+    const state = instanceStore.list();
+    const selected = instanceStore.selected();
+    return { body: { ...state, selected, modHealth: summarizeModHealth(selected?.enabledMods || [], selected?.loader || 'none') } };
+  });
   router.register('POST', ROUTES.instances, async ({ body }) => {
     if (body.action === 'create') return { body: await instanceStore.create(body) };
     if (body.action === 'select') return { body: await instanceStore.select(body.id) };

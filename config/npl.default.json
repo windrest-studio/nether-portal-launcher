@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Nether Portal Launcher",
-    "version": "0.7.5",
+    "version": "0.7.6",
     "host": "127.0.0.1",
     "port": 34317,
     "updateManifestUrl": "",
@@ -28,7 +28,7 @@
     "downloadConcurrency": 4,
     "requestTimeoutMs": 45000,
     "retryCount": 3,
-    "userAgent": "NetherPortalLauncher/0.7.5"
+    "userAgent": "NetherPortalLauncher/0.7.6"
   },
   "content": {
     "modrinthApiBaseUrl": "https://api.modrinth.com/v2",
@@ -36,20 +36,26 @@
     "neoForgeMavenMetadataUrl": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml",
     "forgeMavenMetadataUrl": "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml",
     "curseForgeApiBaseUrl": "https://api.curseforge.com/v1",
-    "curseForgeApiKeyEnv": "CURSEFORGE_API_KEY"
+    "curseForgeApiKeyEnv": "CURSEFORGE_API_KEY",
+    "quiltMetaBaseUrl": "https://meta.quiltmc.org",
+    "preferredSources": [
+      "modrinth",
+      "curseforge"
+    ]
   },
   "ui": {
     "wallpaperDirectory": "wallpapers",
     "language": "zh-CN",
     "accentColor": "#48BDFB",
     "backgroundBlurPercent": 50,
-    "layoutDensity": "standard"
+    "layoutDensity": "standard",
+    "logoPath": "/assets/logo.svg"
   },
   "security": {
     "allowedHosts": [
       "127.0.0.1",
       "localhost"
     ],
-    "contentSecurityPolicy": "default-src 'self'; img-src 'self' data: blob: https://crafatar.com https://api.mineatar.io; connect-src 'self' https://piston-meta.mojang.com https://launchermeta.mojang.com https://launcher.mojang.com https://resources.download.minecraft.net https://api.modrinth.com https://meta.fabricmc.net https://maven.neoforged.net https://maven.minecraftforge.net https://api.curseforge.com https://login.microsoftonline.com https://user.auth.xboxlive.com https://xsts.auth.xboxlive.com https://api.minecraftservices.com; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    "contentSecurityPolicy": "default-src 'self'; img-src 'self' data: blob: https://crafatar.com https://api.mineatar.io https://cdn.modrinth.com https://media.forgecdn.net; connect-src 'self' https://piston-meta.mojang.com https://launchermeta.mojang.com https://launcher.mojang.com https://resources.download.minecraft.net https://api.modrinth.com https://meta.fabricmc.net https://meta.quiltmc.org https://maven.neoforged.net https://maven.minecraftforge.net https://api.curseforge.com https://login.microsoftonline.com https://user.auth.xboxlive.com https://xsts.auth.xboxlive.com https://api.minecraftservices.com; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
   }
 }
