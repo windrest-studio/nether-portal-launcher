@@ -21,6 +21,34 @@ function placeNear(anchor, box, preferred = 'bottom') {
   box.style.top = `${top}px`;
 }
 
+function enableDrag(box, handleSelector = '.dialog-header') {
+  const handle = box.querySelector(handleSelector);
+  if (!handle) return;
+  handle.classList.add('draggable-handle');
+  handle.addEventListener('pointerdown', event => {
+    if (event.target.closest('button,input,textarea,select,a')) return;
+    const rect = box.getBoundingClientRect();
+    const start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+    box.style.position = 'fixed';
+    box.style.left = `${rect.left}px`;
+    box.style.top = `${rect.top}px`;
+    box.style.margin = '0';
+    box.style.transform = 'none';
+    const move = moveEvent => {
+      const nextLeft = Math.min(window.innerWidth - rect.width - 10, Math.max(10, start.left + moveEvent.clientX - start.x));
+      const nextTop = Math.min(window.innerHeight - rect.height - 10, Math.max(10, start.top + moveEvent.clientY - start.y));
+      box.style.left = `${nextLeft}px`;
+      box.style.top = `${nextTop}px`;
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+}
+
 export function popover(anchor, contentBuilder, options = {}) {
   closeOverlays();
   const box = document.createElement('div');
@@ -38,11 +66,11 @@ export function popover(anchor, contentBuilder, options = {}) {
 }
 
 export function modal(contentBuilder, options = {}) {
-  closeOverlays();
+  if (!options.preserveExisting) closeOverlays();
   const backdrop = document.createElement('div');
-  backdrop.className = 'modal-backdrop';
+  backdrop.className = `modal-backdrop ${options.minimized ? 'modal-backdrop-minimized' : ''}`;
   const box = document.createElement('section');
-  box.className = `modal ${options.size ? `modal-${options.size}` : ''}`;
+  box.className = `modal ${options.size ? `modal-${options.size}` : ''} ${options.draggable ? 'modal-draggable' : ''}`;
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   const close = () => {
@@ -50,12 +78,13 @@ export function modal(contentBuilder, options = {}) {
     activeTrap = null;
     backdrop.remove();
   };
-  contentBuilder(box, close);
+  contentBuilder(box, close, backdrop);
   backdrop.appendChild(box);
   document.body.appendChild(backdrop);
   activeTrap = createFocusTrap(box, close);
   activeTrap.activate();
-  backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
+  if (options.draggable) enableDrag(box, options.dragHandle || '.dialog-header');
+  if (!options.preventBackdropClose) backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
   return box;
 }
 

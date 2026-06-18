@@ -1,5 +1,5 @@
 export const PROJECT_NAME = 'Nether Portal Launcher';
-export const PROJECT_VERSION = '0.7.11';
+export const PROJECT_VERSION = '0.8.0';
 export const STATE_FILE = 'state.json';
 export const ACCOUNTS_FILE = 'accounts.vault.json';
 export const COMMUNITY_FILE = 'community.json';
@@ -18,11 +18,13 @@ export const ROUTES = Object.freeze({
   yggdrasil: '/api/accounts/yggdrasil',
   versions: '/api/minecraft/versions',
   installVersion: '/api/minecraft/install',
+  installVersionPlan: '/api/minecraft/install-plan',
   launchPlan: '/api/minecraft/launch-plan',
   launch: '/api/minecraft/launch',
   resources: '/api/content/resources',
   resourceDetails: '/api/content/details',
   installResource: '/api/content/install',
+  removeResource: '/api/content/remove',
   modpackManifest: '/api/content/modpack',
   loaders: '/api/content/loaders',
   downloads: '/api/downloads',
@@ -36,9 +38,19 @@ export const ROUTES = Object.freeze({
   environment: '/api/environment',
   interfaceProfile: '/api/interface/profile'
 });
-export const NAV_ITEMS = Object.freeze(['home', 'download', 'community', 'manage', 'settings']);
+export const NAV_ITEMS = Object.freeze(['home', 'download', 'manage', 'community', 'settings']);
 export const DOWNLOAD_CATEGORIES = Object.freeze(['game', 'mods', 'modpacks', 'shaders', 'controls']);
 export const SETTINGS_GROUPS = Object.freeze([
+  'general',
+  'accounts',
+  'game',
+  'mods-packs',
+  'downloads',
+  'interface',
+  'performance',
+  'advanced'
+]);
+export const LEGACY_SETTINGS_GROUPS = Object.freeze([
   'accounts-skins',
   'java-runtime',
   'launch-instances',

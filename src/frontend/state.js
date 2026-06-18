@@ -1,5 +1,7 @@
 export const appState = {
   activeTab: 'home',
+  launchDetail: null,
+  downloadDetail: null,
   selectedVersionId: '',
   versions: [],
   installedVersions: [],
@@ -20,7 +22,7 @@ export const appState = {
   communityFilter: 'recommended',
   communitySort: 'latest',
   managementGroup: 'instances',
-  settingsGroup: 'accounts-skins',
+  settingsGroup: 'general',
   viewport: { className: 'desktop', orientation: 'landscape', coarsePointer: false },
   listeners: new Set()
 };

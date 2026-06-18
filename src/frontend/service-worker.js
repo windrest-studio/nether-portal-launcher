@@ -1,6 +1,23 @@
-const CACHE_NAME = 'npl-shell-v1';
-const CORE = ['/', '/index.html', '/styles.css', '/app.js', '/api/health', '/assets/logo.svg'];
-const RUNTIME_CACHE = 'npl-runtime-v1';
+const CACHE_NAME = 'npl-shell-cache';
+const RUNTIME_CACHE = 'npl-runtime-cache';
+const CORE = [
+  '/',
+  '/index.html',
+  '/styles.css',
+  '/app.js',
+  '/api/health',
+  '/assets/logo.svg',
+  '/assets/skins/steve.png',
+  '/assets/wallpapers/default.jpg',
+  '/assets/icons/navigation/home.svg',
+  '/assets/icons/navigation/download.svg',
+  '/assets/icons/navigation/manage.svg',
+  '/assets/icons/navigation/community.svg',
+  '/assets/icons/navigation/settings.svg',
+  '/assets/icons/actions/search.svg',
+  '/assets/icons/content/plus.svg',
+  '/assets/icons/content/check.svg'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));

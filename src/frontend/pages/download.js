@@ -4,41 +4,34 @@ import { api } from '../api.js';
 import { popover, sideSheet } from '../components/overlay.js';
 import { toast } from '../components/toast.js';
 import { escapeHtml, formatDate, formatBytes } from '../ui/sanitize.js';
+import { showResourceDownloadDetails, showVersionDownloadDetails } from '../components/taskDetails.js';
 
 const categories = [['game','游戏'],['mods','模组'],['modpacks','整合包'],['shaders','光影'],['controls','操作布局']];
 const sorts = [['latest','最新'],['hot','最热']];
-const sources = [['auto','自动'],['modrinth','Modrinth'],['curseforge','CurseForge']];
 
 export function renderDownload(page) {
   page.innerHTML = `
     <div class="top-options download-options">
-      <div class="segment-bar">${categories.map(([key,label]) => `<button class="${appState.downloadCategory === key ? 'active' : ''}" data-category="${key}">${label}</button>`).join('')}</div>
-      <button class="pill-button sort-button" type="button">${appState.downloadSort === 'latest' ? '最新' : '最热'} ${icon('chevronDown')}</button>
-      <button class="pill-button source-button" type="button">${sources.find(item => item[0] === appState.downloadSource)?.[1] || '自动'} ${icon('chevronDown')}</button>
+      <div class="segment-bar sliding-tabs">${categories.map(([key,label]) => `<button class="${appState.downloadCategory === key ? 'active' : ''}" data-category="${key}">${label}</button>`).join('')}</div>
+      <button class="pill-button sort-button" type="button"><span>${appState.downloadSort === 'latest' ? '最新' : '最热'}</span>${icon('triangle')}</button>
       <button class="pill-button search-pill ${appState.downloadQuery ? 'open' : ''}" type="button">${icon('search')}<input aria-label="请输入关键词" value="${escapeHtml(appState.downloadQuery)}"></button>
     </div>
-    <section class="scroll-area"><div class="resource-output"></div></section>
-    <aside class="download-queue glass-card"><h3>下载队列</h3><div>${appState.downloads.slice(0, 5).map(job => `<div class="queue-row"><span>${escapeHtml(job.name)}</span><b>${job.status}</b></div>`).join('') || '<span class="secondary-text">暂无任务</span>'}</div></aside>`;
+    <section class="scroll-area"><div class="resource-output"></div></section>`;
   page.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', async () => {
     setState({ downloadCategory: button.dataset.category, downloadQuery: '' });
     await loadResources();
   }));
-  page.querySelector('.sort-button').addEventListener('click', event => popover(event.currentTarget, box => {
-    for (const [key,label] of sorts) {
-      const row = document.createElement('button');
-      row.innerHTML = `${appState.downloadSort === key ? icon('check') : ''}${label}`;
-      row.addEventListener('click', async () => { setState({ downloadSort: key }); box.remove(); await loadResources(); });
-      box.appendChild(row);
-    }
-  }));
-  page.querySelector('.source-button').addEventListener('click', event => popover(event.currentTarget, box => {
-    for (const [key,label] of sources) {
-      const row = document.createElement('button');
-      row.innerHTML = `${appState.downloadSource === key ? icon('check') : ''}${label}`;
-      row.addEventListener('click', async () => { setState({ downloadSource: key }); box.remove(); await loadResources(appState.downloadQuery); });
-      box.appendChild(row);
-    }
-  }));
+  page.querySelector('.sort-button').addEventListener('click', event => {
+    event.currentTarget.classList.toggle('open');
+    popover(event.currentTarget, box => {
+      for (const [key,label] of sorts) {
+        const row = document.createElement('button');
+        row.innerHTML = `${appState.downloadSort === key ? icon('check') : ''}${label}`;
+        row.addEventListener('click', async () => { setState({ downloadSort: key }); box.remove(); await loadResources(); });
+        box.appendChild(row);
+      }
+    });
+  });
   const search = page.querySelector('.search-pill');
   const input = search.querySelector('input');
   search.addEventListener('click', () => { search.classList.add('open'); input.focus(); });
@@ -66,60 +59,65 @@ export async function loadResources(query = appState.downloadQuery) {
   else setState({ resources, downloadQuery: query });
 }
 
+function installedRecord(resource) {
+  return appState.content.find(item => item.id === resource.id && item.category === appState.downloadCategory);
+}
+
 function renderResourceOutput(output) {
   if (appState.downloadCategory === 'game') {
     output.className = 'resource-output version-list';
-    output.innerHTML = (appState.resources.length ? appState.resources : appState.versions).slice(0, 72).map(version => `
+    output.innerHTML = (appState.resources.length ? appState.resources : appState.versions).slice(0, 96).map(version => `
       <article class="version-card glass-card">
-        <div><div class="primary-text">${escapeHtml(version.name || version.id)}</div><div class="secondary-text">${formatDate(version.releasedAt || version.releaseTime)} · ${escapeHtml(version.type || '')}</div></div>
-        <div class="loader-options"><button>无</button><button>Fabric</button><button>Forge</button><button>NeoForge</button><button>Quilt</button></div>
+        <div><div class="primary-text">${escapeHtml(String(version.name || version.id || '').replace(/^v/i, ''))}</div><div class="secondary-text">${formatDate(version.releasedAt || version.releaseTime)}</div></div>
+        <div class="loader-options"><button class="active">无</button><button>Fabric</button><button>Forge</button><button>NeoForge</button><button>Quilt</button></div>
         <button class="download-button" data-install="${escapeHtml(version.id || version.name)}">下载</button>
       </article>`).join('');
   } else {
     output.className = 'resource-output resource-grid';
-    output.innerHTML = appState.resources.map(resource => `
-      <article class="resource-card glass-card" data-resource-card="${escapeHtml(resource.id)}" data-source="${escapeHtml(resource.source)}">
+    output.innerHTML = appState.resources.map(resource => {
+      const installed = installedRecord(resource);
+      return `<article class="resource-card glass-card" data-resource-card="${escapeHtml(resource.id)}" data-source="${escapeHtml(resource.source)}">
         <img class="resource-icon" src="${escapeHtml(resource.iconUrl || '')}" alt="" onerror="this.style.display='none'">
-        <div><div class="primary-text">${escapeHtml(resource.name)}</div><div class="secondary-text">作者：${escapeHtml(resource.author || 'Unknown')} · ${escapeHtml(resource.source)}</div><p>${escapeHtml(resource.description || '')}</p></div>
-        <div class="resource-stats"><span>${formatBytes(resource.downloads || 0)} downloads</span><span>${formatDate(resource.updatedAt)}</span></div><button class="download-button" data-resource="${escapeHtml(resource.id)}" data-source="${escapeHtml(resource.source)}">下载</button>
-      </article>`).join('');
+        <div><div class="primary-text">${escapeHtml(resource.name)}</div><div class="secondary-text">作者：${escapeHtml(resource.author || 'Unknown')} ${installed ? `<span class="installed-mark">${icon('check')} 已下载</span>` : ''}</div><p>${escapeHtml(resource.description || '')}</p></div>
+        <div class="resource-stats"><span>${formatBytes(resource.downloads || 0)} downloads</span><span>${formatDate(resource.updatedAt)}</span></div>
+        ${installed ? `<button class="download-button delete" data-remove="${escapeHtml(installed.id)}" data-path="${escapeHtml(installed.path)}">删除</button>` : `<button class="download-button" data-resource="${escapeHtml(resource.id)}" data-source="${escapeHtml(resource.source)}">下载</button>`}
+      </article>`;
+    }).join('');
   }
   output.querySelectorAll('[data-install]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.install;
-    button.textContent = '下载中';
-    try {
-      await api.install(id);
-      toast(`${id}下载完毕`);
-      setState({ installedVersions: [...appState.installedVersions.filter(item => item.versionId !== id), { versionId: id }] });
-    } catch (error) {
-      toast(error.message, 4200);
-    } finally {
-      button.textContent = '下载';
-    }
+    showVersionDownloadDetails(id, async () => {
+      const installedVersions = await api.state().then(state => state.installedVersions).catch(() => [...appState.installedVersions.filter(item => item.versionId !== id), { versionId: id }]);
+      setState({ installedVersions });
+    });
   }));
   output.querySelectorAll('[data-resource-card]').forEach(card => card.addEventListener('click', event => {
     if (event.target.closest('button')) return;
     showResourceDetails(card.dataset.resourceCard, card.dataset.source);
   }));
   output.querySelectorAll('[data-resource]').forEach(button => button.addEventListener('click', async () => installResource(button)));
+  output.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', async () => removeResource(button)));
 }
 
 async function installResource(button) {
   const id = button.dataset.resource;
   const source = button.dataset.source;
   const instance = selectedInstance();
-  button.disabled = true;
-  button.textContent = '下载中';
+  const resource = appState.resources.find(item => item.id === id) || { id, source, name: id };
+  const body = { source, id, category: appState.downloadCategory, gameVersion: instance?.versionId || appState.selectedVersionId || '', loader: instance?.loader || '', instanceDirectory: instance?.directory || '' };
+  showResourceDownloadDetails(resource, body, async result => {
+    const content = [result.record, ...appState.content.filter(item => !(item.id === result.record.id && item.path === result.record.path))];
+    setState({ content });
+  });
+}
+
+async function removeResource(button) {
   try {
-    const result = await api.installResource({ source, id, category: appState.downloadCategory, gameVersion: instance?.versionId || appState.selectedVersionId || '', loader: instance?.loader || '', instanceDirectory: instance?.directory || '' });
-    const downloads = await api.downloads();
-    setState({ downloads, content: [result.record, ...appState.content] });
-    toast(`${result.record.name}下载完毕`);
+    const result = await api.removeResource({ id: button.dataset.remove, path: button.dataset.path });
+    setState({ content: appState.content.filter(item => item.path !== result.resource.path) });
+    toast('资源已删除');
   } catch (error) {
-    toast(error.message, 5200);
-  } finally {
-    button.disabled = false;
-    button.textContent = '下载';
+    toast(error.message, 4200);
   }
 }
 

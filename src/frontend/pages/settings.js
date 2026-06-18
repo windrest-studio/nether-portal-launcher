@@ -5,151 +5,173 @@ import { toast } from '../components/toast.js';
 import { escapeHtml } from '../ui/sanitize.js';
 
 const groups = [
-  ['accounts-skins','账号与皮肤','account'],['java-runtime','Java 与运行时','java'],['launch-instances','启动与实例','play'],['window-performance','窗口与性能','window'],['appearance-language','界面与语言','language'],['downloads-network','下载与网络','network'],['content-loaders','内容与加载器','mod'],['backup-restore','备份与恢复','backup'],['environment-variables','环境变量','terminal'],['servers-authentication','服务器与验证','server'],['debug-logs','调试与日志','shield'],['updates-shortcuts','更新与快捷启动','keyboard']
+  ['general','常规','settings'],
+  ['accounts','账户','account'],
+  ['game','游戏','play'],
+  ['mods-packs','模组与整合包','mod'],
+  ['downloads','下载','download'],
+  ['interface','界面','language'],
+  ['performance','性能','speed'],
+  ['advanced','高级','shield']
 ];
-
-const groupMap = {
-  'accounts-skins': 'account',
-  'java-runtime': 'runtime',
-  'launch-instances': 'launch',
-  'window-performance': 'window',
-  'appearance-language': 'appearance',
-  'downloads-network': 'network',
-  'content-loaders': 'content',
-  'backup-restore': 'backup',
-  'environment-variables': 'environment',
-  'servers-authentication': 'servers',
-  'debug-logs': 'debug',
-  'updates-shortcuts': 'updates'
-};
-
-export function renderSettings(page) {
-  page.innerHTML = `<section class="settings-layout">
-    <nav class="side-list glass-card">${groups.map(([key,label,iconName]) => `<button data-group="${key}" class="${appState.settingsGroup === key ? 'active' : ''}">${icon(iconName)}<span>${label}</span></button>`).join('')}</nav>
-    <section class="detail-panel glass-card">${settingDetail(appState.settingsGroup)}</section>
-  </section>`;
-  page.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => setState({ settingsGroup: button.dataset.group })));
-  page.querySelector('[data-save-settings]')?.addEventListener('click', () => saveGroup(page, appState.settingsGroup));
-  page.querySelector('[data-add-offline]')?.addEventListener('click', addOfflineAccount);
-  page.querySelector('[data-start-ms]')?.addEventListener('click', startMicrosoftLogin);
-}
 
 function currentSettings() {
   return appState.settings?.user || appState.settings || {};
 }
 
+function valueOf(group, key, fallback = '') {
+  const values = currentSettings()[group] || {};
+  return values[key] ?? fallback;
+}
+
+export function renderSettings(page) {
+  page.innerHTML = `<section class="settings-layout landscape-locked">
+    <nav class="side-list settings-nav glass-card">${groups.map(([key,label,iconName]) => `<button data-group="${key}" class="${appState.settingsGroup === key ? 'active' : ''}">${icon(iconName)}<span>${label}</span></button>`).join('')}</nav>
+    <section class="detail-panel settings-detail">${settingDetail(appState.settingsGroup)}</section>
+    <div class="orientation-lock glass-card"><strong>请旋转屏幕至横屏模式</strong><span>设置页需要横屏分屏空间。</span></div>
+  </section>`;
+  page.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => setState({ settingsGroup: button.dataset.group })));
+  page.querySelector('[data-save-settings]')?.addEventListener('click', () => saveGroup(page));
+  page.querySelector('[data-add-offline]')?.addEventListener('click', addOfflineAccount);
+  page.querySelector('[data-start-ms]')?.addEventListener('click', startMicrosoftLogin);
+}
+
 function settingDetail(key) {
-  const label = groups.find(item => item[0] === key)?.[1] || '';
+  const label = groups.find(item => item[0] === key)?.[1] || '常规';
+  return `<div class="setting-summary"><strong>${label}</strong><div class="secondary-text">${summaryFor(key)}</div></div>${cardsFor(key)}<div class="settings-bottom"><button class="pill-button primary" data-save-settings>保存设置</button></div>`;
+}
+
+function summaryFor(key) {
   const settings = currentSettings();
-  const sourceGroup = groupMap[key];
-  const values = settings[sourceGroup] || {};
-  return `<div class="setting-summary"><strong>${label}</strong><div class="secondary-text">${summaryFor(key, values)}</div></div>${cardsFor(key, values)}<div class="settings-bottom"><button class="pill-button primary" data-save-settings>保存设置</button></div>`;
-}
-
-function summaryFor(key, values) {
-  const summaries = {
-    'accounts-skins': `当前账号 ${appState.accounts.accounts.length} 个 / 皮肤模型 ${values.skinModel || 'steve'} / Token 提前刷新 ${values.tokenRefreshLeadMinutes || 30} 分钟`,
-    'java-runtime': `Java ${values.globalJavaPath || '自动检测'} / 内存 ${values.minMemoryMb || 1024}-${values.maxMemoryMb || 4096} MB`,
-    'launch-instances': `实例隔离 ${values.instanceIsolation ? '开启' : '关闭'} / 离线模式 ${values.offlineMode ? '开启' : '关闭'}`,
-    'window-performance': `${values.width || 1280}×${values.height || 720} / 全屏 ${values.fullscreen ? '开启' : '关闭'} / GPU ${values.gpuPreference || 'system'}`,
-    'appearance-language': `主题 ${values.theme || 'light'} / 语言 ${values.language || 'zh-CN'} / 布局 ${values.layout || 'standard'}`,
-    'downloads-network': `镜像 ${values.mirror || 'official'} / 并发 ${values.concurrency || 4} / 代理 ${values.proxyMode || 'system'}`,
-    'content-loaders': `来源 ${values.defaultSource || 'modrinth'} / 冲突策略 ${values.conflictStrategy || 'warn'}`,
-    'backup-restore': `周期 ${values.cycle || 'off'} / 保留 ${values.retentionCount || 10} 份`,
-    'environment-variables': '合并优先级：实例 > 自定义 > 全局 > 系统',
-    'servers-authentication': `直连 ${values.directConnect ? '开启' : '关闭'} / 内置服务端 ${values.builtInServer ? '开启' : '关闭'}`,
-    'debug-logs': `日志级别 ${values.logLevel || 'info'} / 崩溃分析 ${values.crashAnalysis ? '开启' : '关闭'}`,
-    'updates-shortcuts': `频道 ${values.channel || 'stable'} / 自动检查 ${values.autoCheck ? '开启' : '关闭'}`
+  const summary = {
+    general: `目录 ${settings.launch?.gameDirectory || '.minecraft'} / 语言 ${settings.appearance?.language || 'zh-CN'} / 主题 ${settings.appearance?.theme || 'light'}`,
+    accounts: `账号 ${appState.accounts.accounts.length} 个 / 皮肤 ${settings.account?.skinModel || 'steve'} / Token ${settings.account?.tokenRefreshLeadMinutes || 30} 分钟`,
+    game: `Java ${settings.runtime?.globalJavaPath || '自动检测'} / 内存 ${settings.runtime?.minMemoryMb || 1024}-${settings.runtime?.maxMemoryMb || 4096} MB`,
+    'mods-packs': `来源 ${settings.content?.defaultSource || 'modrinth'} / 隔离 ${settings.launch?.versionIsolation ? '开启' : '关闭'}`,
+    downloads: `源 ${settings.network?.mirror || 'official'} / 并发 ${settings.network?.concurrency || 4} / 代理 ${settings.network?.proxyMode || 'system'}`,
+    interface: `壁纸 ${settings.appearance?.backgroundKind || 'gradient'} / 动画 ${settings.appearance?.motionLevel || 'standard'}`,
+    performance: `GPU ${settings.window?.gpuPreference || 'system'} / 后台下载 ${settings.network?.backgroundDownloads ? '开启' : '关闭'}`,
+    advanced: `日志 ${settings.debug?.logLevel || 'info'} / 自动检查 ${settings.updates?.autoCheck ? '开启' : '关闭'}`
   };
-  return summaries[key] || '';
+  return summary[key] || '';
 }
 
-function cardsFor(key, values) {
-  if (key === 'accounts-skins') return accountCards(values);
-  if (key === 'java-runtime') return runtimeCards(values);
-  if (key === 'launch-instances') return launchCards(values);
-  if (key === 'window-performance') return windowCards(values);
-  if (key === 'appearance-language') return appearanceCards(values);
-  if (key === 'downloads-network') return networkCards(values);
-  if (key === 'content-loaders') return contentCards(values);
-  if (key === 'backup-restore') return backupCards(values);
-  if (key === 'environment-variables') return environmentCards(values);
-  if (key === 'servers-authentication') return serverCards(values);
-  if (key === 'debug-logs') return debugCards(values);
-  return updateCards(values);
+function cardsFor(key) {
+  if (key === 'general') return generalCards();
+  if (key === 'accounts') return accountCards();
+  if (key === 'game') return gameCards();
+  if (key === 'mods-packs') return modpackCards();
+  if (key === 'downloads') return downloadCards();
+  if (key === 'interface') return interfaceCards();
+  if (key === 'performance') return performanceCards();
+  return advancedCards();
 }
 
-function accountCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card wide"><h3>当前账号</h3>${appState.accounts.accounts.map(account => `<div class="account-setting-row"><span class="mini-avatar"></span><span><strong>${escapeHtml(account.name)}</strong><br><span class="secondary-text">${escapeHtml(account.loginMethodLabel)}</span></span><button class="pill-button">${account.id === appState.accounts.selectedAccountId ? '当前账号' : '切换账号'}</button></div>`).join('') || '<p>未添加账号</p>'}</div><div class="setting-card"><h3>添加账号</h3><button class="pill-button primary" data-start-ms>微软登录</button><button class="pill-button">外置登录</button><button class="pill-button" data-add-offline>离线登录</button></div><div class="setting-card"><h3>皮肤</h3>${selectField('skinModel', values.skinModel || 'steve', [['steve','Steve'],['alex','Alex']])}<label class="field">Token 刷新提前时间<input data-setting="tokenRefreshLeadMinutes" type="number" value="${values.tokenRefreshLeadMinutes || 30}"></label></div></div>`;
+function generalCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card wide"><h3>游戏目录</h3>${inputField('launch', 'gameDirectory', valueOf('launch', 'gameDirectory', '.minecraft'))}</div>
+    <div class="setting-card"><h3>启动器语言</h3>${selectField('appearance', 'language', valueOf('appearance', 'language', 'zh-CN'), [['zh-CN','简体中文'],['zh-TW','繁体中文'],['en-US','English'],['ja-JP','日本語']])}</div>
+    <div class="setting-card"><h3>自动更新检查</h3>${booleanField('updates', 'autoCheck', valueOf('updates', 'autoCheck', true))}</div>
+    <div class="setting-card"><h3>启动器主题</h3>${selectField('appearance', 'theme', valueOf('appearance', 'theme', 'light'), [['light','浅色'],['dark','深色'],['system','跟随系统']])}</div>
+  </div>`;
 }
 
-function runtimeCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card wide"><h3>全局 Java 路径</h3><label class="field">路径<input data-setting="globalJavaPath" value="${escapeHtml(values.globalJavaPath || '')}"></label><button class="pill-button">检测 Java</button></div><div class="setting-card"><h3>内存</h3><label class="field">最小内存<input data-setting="minMemoryMb" type="number" value="${values.minMemoryMb || 1024}"></label><label class="field">最大内存<input data-setting="maxMemoryMb" type="number" value="${values.maxMemoryMb || 4096}"></label></div><div class="setting-card wide"><h3>JVM 参数</h3><label class="field">参数<textarea data-setting="jvmArguments" rows="4">${escapeHtml(values.jvmArguments || '')}</textarea></label></div></div>`;
+function accountCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card wide"><h3>当前账户信息</h3>${appState.accounts.accounts.map(account => `<div class="account-setting-row"><span class="mini-avatar">${account.skinUrl ? `<img src="${escapeHtml(account.skinUrl)}" alt="">` : '<img src="/assets/skins/steve.png" alt="">'}</span><span><strong>${escapeHtml(account.name)}</strong><br><span class="secondary-text">${escapeHtml(account.loginMethodLabel)}</span></span><button class="pill-button">${account.id === appState.accounts.selectedAccountId ? '当前账户' : '切换账户'}</button></div>`).join('') || '<p>未添加账户</p>'}</div>
+    <div class="setting-card"><h3>账户切换</h3><button class="pill-button primary" data-start-ms>微软登录</button><button class="pill-button">外置登录</button><button class="pill-button" data-add-offline>离线登录</button></div>
+    <div class="setting-card"><h3>皮肤管理</h3>${selectField('account', 'skinModel', valueOf('account', 'skinModel', 'steve'), [['steve','Steve'],['alex','Alex']])}${inputField('account', 'skinFile', valueOf('account', 'skinFile', ''))}</div>
+    <div class="setting-card"><h3>披风管理</h3>${inputField('account', 'capeFile', valueOf('account', 'capeFile', ''))}</div>
+  </div>`;
 }
 
-function launchCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>启动参数</h3><label class="field">游戏参数<textarea data-setting="gameArguments" rows="4">${escapeHtml(values.gameArguments || '')}</textarea></label></div><div class="setting-card"><h3>脚本</h3><label class="field">前置命令<input data-setting="preLaunchCommand" value="${escapeHtml(values.preLaunchCommand || '')}"></label><label class="field">后置命令<input data-setting="postLaunchCommand" value="${escapeHtml(values.postLaunchCommand || '')}"></label></div><div class="setting-card"><h3>隔离</h3>${booleanField('versionIsolation', values.versionIsolation)}${booleanField('instanceIsolation', values.instanceIsolation)}${booleanField('offlineMode', values.offlineMode)}</div></div>`;
+function gameCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card wide"><h3>Java路径</h3>${inputField('runtime', 'globalJavaPath', valueOf('runtime', 'globalJavaPath', ''))}</div>
+    <div class="setting-card"><h3>JVM参数 -Xmx</h3>${numberField('runtime', 'maxMemoryMb', valueOf('runtime', 'maxMemoryMb', 4096), 512, 131072)}</div>
+    <div class="setting-card"><h3>JVM参数 -Xms</h3>${numberField('runtime', 'minMemoryMb', valueOf('runtime', 'minMemoryMb', 1024), 256, 131072)}</div>
+    <div class="setting-card wide"><h3>额外JVM参数</h3>${textareaField('runtime', 'jvmArguments', valueOf('runtime', 'jvmArguments', ''))}</div>
+    <div class="setting-card"><h3>游戏分辨率</h3>${numberField('window', 'width', valueOf('window', 'width', 1280), 320, 16384)}${numberField('window', 'height', valueOf('window', 'height', 720), 240, 16384)}</div>
+    <div class="setting-card"><h3>全屏模式</h3>${booleanField('window', 'fullscreen', valueOf('window', 'fullscreen', false))}</div>
+    <div class="setting-card wide"><h3>Java运行时管理</h3>${inputField('runtime', 'runtimePolicy', valueOf('runtime', 'runtimePolicy', 'auto'))}</div>
+  </div>`;
 }
 
-function windowCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>窗口尺寸</h3><label class="field">宽度<input data-setting="width" type="number" value="${values.width || 1280}"></label><label class="field">高度<input data-setting="height" type="number" value="${values.height || 720}"></label>${booleanField('fullscreen', values.fullscreen)}</div><div class="setting-card"><h3>性能</h3>${booleanField('unlockFps', values.unlockFps)}${booleanField('disableVsync', values.disableVsync)}${selectField('gpuPreference', values.gpuPreference || 'system', [['system','系统'],['high-performance','高性能'],['low-power','低功耗']])}</div></div>`;
+function modpackCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card"><h3>模组加载器管理</h3>${booleanField('content', 'autoForge', valueOf('content', 'autoForge', false))}${booleanField('content', 'autoFabric', valueOf('content', 'autoFabric', false))}${booleanField('content', 'autoNeoForge', valueOf('content', 'autoNeoForge', false))}${booleanField('content', 'autoQuilt', valueOf('content', 'autoQuilt', false))}</div>
+    <div class="setting-card"><h3>版本隔离</h3>${booleanField('launch', 'versionIsolation', valueOf('launch', 'versionIsolation', true))}${booleanField('launch', 'instanceIsolation', valueOf('launch', 'instanceIsolation', true))}</div>
+    <div class="setting-card"><h3>整合包导入</h3>${selectField('content', 'modpackImportStrategy', valueOf('content', 'modpackImportStrategy', 'wizard'), [['wizard','向导'],['replace','覆盖'],['merge','合并']])}</div>
+    <div class="setting-card"><h3>模组源平台</h3>${selectField('content', 'defaultSource', valueOf('content', 'defaultSource', 'modrinth'), [['modrinth','Modrinth'],['curseforge','CurseForge'],['all','全部']])}</div>
+  </div>`;
 }
 
-function appearanceCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>主题</h3>${selectField('theme', values.theme || 'light', [['light','亮色'],['dark','暗色'],['system','跟随系统']])}<label class="field">强调色<input data-setting="accentColor" type="color" value="${escapeHtml(values.accentColor || '#48BDFB')}"></label></div><div class="setting-card"><h3>语言与布局</h3><label class="field">语言<input data-setting="language" value="${escapeHtml(values.language || 'zh-CN')}"></label>${selectField('layout', values.layout || 'standard', [['compact','紧凑'],['standard','标准'],['wide','宽屏']])}</div><div class="setting-card"><h3>背景</h3>${selectField('backgroundKind', values.backgroundKind || 'gradient', [['solid','纯色'],['gradient','渐变'],['custom','自定义图片']])}<label class="field">图片地址<input data-setting="backgroundImage" value="${escapeHtml(values.backgroundImage || '')}"></label></div></div>`;
+function downloadCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card"><h3>下载源选择</h3>${selectField('network', 'mirror', valueOf('network', 'mirror', 'official'), [['official','官方源'],['modrinth','Modrinth'],['curseforge','CurseForge'],['auto','自动']])}</div>
+    <div class="setting-card"><h3>并发线程数</h3>${numberField('network', 'concurrency', valueOf('network', 'concurrency', 4), 1, 16)}</div>
+    <div class="setting-card wide"><h3>下载路径</h3>${inputField('network', 'downloadDirectory', valueOf('network', 'downloadDirectory', ''))}</div>
+    <div class="setting-card"><h3>下载速度限制</h3>${booleanField('network', 'limitSpeed', valueOf('network', 'limitSpeed', false))}${numberField('network', 'speedLimitKbps', valueOf('network', 'speedLimitKbps', 0), 0, 1048576)}</div>
+  </div>`;
 }
 
-function networkCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>下载源</h3>${selectField('mirror', values.mirror || 'official', [['official','官方'],['auto','自动'],['bmcl','BMCLAPI']])}<label class="field">并发下载<input data-setting="concurrency" type="number" value="${values.concurrency || 4}"></label></div><div class="setting-card"><h3>代理</h3>${selectField('proxyMode', values.proxyMode || 'system', [['system','系统'],['none','关闭'],['manual','手动']])}<label class="field">代理地址<input data-setting="proxyUrl" value="${escapeHtml(values.proxyUrl || '')}"></label></div><div class="setting-card"><h3>校验与缓存</h3>${booleanField('verifySha1', values.verifySha1)}${booleanField('offlineCache', values.offlineCache)}${booleanField('p2pEnabled', values.p2pEnabled)}</div></div>`;
+function interfaceCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card"><h3>主题切换</h3>${selectField('appearance', 'theme', valueOf('appearance', 'theme', 'light'), [['light','亮色'],['dark','暗色'],['system','跟随系统']])}</div>
+    <div class="setting-card"><h3>壁纸与模糊</h3>${selectField('appearance', 'backgroundKind', valueOf('appearance', 'backgroundKind', 'gradient'), [['solid','纯色'],['gradient','渐变'],['custom','自定义图片']])}${inputField('appearance', 'backgroundImage', valueOf('appearance', 'backgroundImage', ''))}${numberField('appearance', 'blurPercent', valueOf('appearance', 'blurPercent', 50), 0, 100)}</div>
+    <div class="setting-card"><h3>字体与缩放</h3>${numberField('appearance', 'fontScale', valueOf('appearance', 'fontScale', 100), 80, 140)}</div>
+    <div class="setting-card"><h3>动画效果</h3>${selectField('appearance', 'motionLevel', valueOf('appearance', 'motionLevel', 'standard'), [['standard','开启'],['reduced','关闭']])}</div>
+  </div>`;
 }
 
-function contentCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>自动安装</h3>${booleanField('autoForge', values.autoForge)}${booleanField('autoFabric', values.autoFabric)}${booleanField('autoOptifine', values.autoOptifine)}</div><div class="setting-card"><h3>内容策略</h3>${selectField('defaultSource', values.defaultSource || 'modrinth', [['modrinth','Modrinth'],['curseforge','CurseForge']])}${selectField('conflictStrategy', values.conflictStrategy || 'warn', [['warn','提醒'],['skip','跳过'],['overwrite','覆盖']])}</div><div class="setting-card"><h3>整合包</h3>${selectField('modpackExportFormat', values.modpackExportFormat || 'mrpack', [['mrpack','mrpack'],['zip','zip']])}</div></div>`;
+function performanceCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card"><h3>内存分配</h3>${numberField('runtime', 'maxMemoryMb', valueOf('runtime', 'maxMemoryMb', 4096), 512, 131072)}</div>
+    <div class="setting-card"><h3>硬件加速</h3>${selectField('window', 'gpuPreference', valueOf('window', 'gpuPreference', 'system'), [['system','系统'],['high-performance','高性能'],['low-power','低功耗']])}</div>
+    <div class="setting-card"><h3>启动加速</h3>${booleanField('launch', 'preloadEnabled', valueOf('launch', 'preloadEnabled', true))}</div>
+    <div class="setting-card"><h3>后台下载</h3>${booleanField('network', 'backgroundDownloads', valueOf('network', 'backgroundDownloads', true))}</div>
+  </div>`;
 }
 
-function backupCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>周期</h3>${selectField('cycle', values.cycle || 'off', [['off','关闭'],['prelaunch','启动前'],['daily','每日'],['weekly','每周']])}<label class="field">保留份数<input data-setting="retentionCount" type="number" value="${values.retentionCount || 10}"></label></div><div class="setting-card wide"><h3>内容</h3><div class="check-grid">${['worlds','options','config','mods','screenshots','resourcepacks','shaderpacks'].map(name => `<label><input type="checkbox" data-array="include" value="${name}" ${(values.include || []).includes(name) ? 'checked' : ''}>${name}</label>`).join('')}</div></div></div>`;
+function advancedCards() {
+  return `<div class="settings-detail-grid">
+    <div class="setting-card"><h3>调试日志</h3>${selectField('debug', 'logLevel', valueOf('debug', 'logLevel', 'info'), [['info','Info'],['warn','Warn'],['error','Error'],['debug','Debug']])}${booleanField('debug', 'performanceLogs', valueOf('debug', 'performanceLogs', false))}</div>
+    <div class="setting-card"><h3>实验性功能</h3>${booleanField('debug', 'enabled', valueOf('debug', 'enabled', false))}</div>
+    <div class="setting-card"><h3>重置所有设置</h3><button class="pill-button danger">重置设置</button></div>
+  </div>`;
 }
 
-function environmentCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card wide"><h3>全局环境变量</h3><label class="field">JSON<textarea data-json="global" rows="6">${escapeHtml(JSON.stringify(values.global || {}, null, 2))}</textarea></label></div><div class="setting-card wide"><h3>自定义变量</h3><label class="field">JSON<textarea data-json="custom" rows="6">${escapeHtml(JSON.stringify(values.custom || {}, null, 2))}</textarea></label></div></div>`;
+function inputField(group, key, value) {
+  return `<label class="field">${key}<input data-store-group="${group}" data-setting="${key}" value="${escapeHtml(value)}"></label>`;
 }
 
-function serverCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>直连</h3>${booleanField('directConnect', values.directConnect)}${booleanField('syncFavorites', values.syncFavorites)}</div><div class="setting-card"><h3>内置服务端</h3>${booleanField('builtInServer', values.builtInServer)}<label class="field">内存<input data-setting="builtInServerMemoryMb" type="number" value="${values.builtInServerMemoryMb || 2048}"></label></div><div class="setting-card"><h3>验证服务器</h3><label class="field">Auth URL<input data-setting="authServerUrl" value="${escapeHtml(values.authServerUrl || '')}"></label><label class="field">Client Token<input data-setting="clientToken" value="${escapeHtml(values.clientToken || '')}"></label></div></div>`;
+function textareaField(group, key, value) {
+  return `<label class="field">${key}<textarea data-store-group="${group}" data-setting="${key}" rows="4">${escapeHtml(value)}</textarea></label>`;
 }
 
-function debugCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>调试</h3>${booleanField('enabled', values.enabled)}${booleanField('performanceLogs', values.performanceLogs)}${booleanField('showLaunchCommand', values.showLaunchCommand)}</div><div class="setting-card"><h3>日志</h3>${selectField('logLevel', values.logLevel || 'info', [['info','Info'],['warn','Warn'],['error','Error'],['debug','Debug']])}${booleanField('crashAnalysis', values.crashAnalysis)}</div><div class="setting-card"><h3>诊断</h3><button class="pill-button">导出诊断包</button><button class="pill-button danger">清空日志</button></div></div>`;
+function numberField(group, key, value, min, max) {
+  return `<label class="field">${key}<input data-store-group="${group}" data-setting="${key}" type="number" min="${min}" max="${max}" value="${escapeHtml(value)}"></label>`;
 }
 
-function updateCards(values) {
-  return `<div class="settings-detail-grid"><div class="setting-card"><h3>版本检查</h3>${selectField('channel', values.channel || 'stable', [['stable','稳定版'],['preview','预览版']])}${booleanField('autoCheck', values.autoCheck)}</div><div class="setting-card"><h3>快捷启动</h3><label class="field">快捷键<input data-setting="quickLaunchShortcut" value="${escapeHtml(values.quickLaunchShortcut || '')}"></label>${booleanField('launchLastInstance', values.launchLastInstance)}</div></div>`;
+function booleanField(group, key, value) {
+  return `<label class="switch-row"><span>${key}</span><input data-store-group="${group}" data-setting="${key}" type="checkbox" ${value ? 'checked' : ''}></label>`;
 }
 
-function booleanField(key, value) {
-  return `<label class="switch-row"><span>${key}</span><input data-setting="${key}" type="checkbox" ${value ? 'checked' : ''}></label>`;
+function selectField(group, key, value, options) {
+  return `<label class="field">${key}<select data-store-group="${group}" data-setting="${key}">${options.map(([option,label]) => `<option value="${option}" ${option === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
 }
 
-function selectField(key, value, options) {
-  return `<label class="field">${key}<select data-setting="${key}">${options.map(([option,label]) => `<option value="${option}" ${option === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
-}
-
-async function saveGroup(page, visualGroup) {
-  const group = groupMap[visualGroup];
-  const values = {};
-  for (const input of page.querySelectorAll('[data-setting]')) {
-    if (input.type === 'checkbox') values[input.dataset.setting] = input.checked;
-    else if (input.type === 'number') values[input.dataset.setting] = Number(input.value);
-    else values[input.dataset.setting] = input.value;
+async function saveGroup(page) {
+  const buckets = new Map();
+  for (const input of page.querySelectorAll('[data-setting][data-store-group]')) {
+    const group = input.dataset.storeGroup;
+    if (!buckets.has(group)) buckets.set(group, {});
+    if (input.type === 'checkbox') buckets.get(group)[input.dataset.setting] = input.checked;
+    else if (input.type === 'number') buckets.get(group)[input.dataset.setting] = Number(input.value);
+    else buckets.get(group)[input.dataset.setting] = input.value;
   }
-  for (const textarea of page.querySelectorAll('[data-json]')) {
-    try { values[textarea.dataset.json] = JSON.parse(textarea.value || '{}'); }
-    catch { toast('环境变量 JSON 无效'); return; }
-  }
-  const includeBoxes = [...page.querySelectorAll('[data-array="include"]')];
-  if (includeBoxes.length) values.include = includeBoxes.filter(input => input.checked).map(input => input.value);
-  const user = await api.updateSettings(group, values);
+  let user = currentSettings();
+  for (const [group, values] of buckets.entries()) user = await api.updateSettings(group, values);
   const settings = { ...(appState.settings || {}), user };
   setState({ settings });
   toast('设置已保存');

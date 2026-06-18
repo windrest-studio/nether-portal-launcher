@@ -11,7 +11,7 @@ import { installResponsiveProfile } from './ui/responsive.js';
 
 const root = document.getElementById('app');
 const wallpaper = document.getElementById('wallpaper');
-const renderers = { home: renderHome, download: renderDownload, community: renderCommunity, manage: renderManage, settings: renderSettings };
+const renderers = { home: renderHome, download: renderDownload, manage: renderManage, community: renderCommunity, settings: renderSettings };
 
 function navigate(tab) {
   setState({ activeTab: tab });
@@ -27,6 +27,7 @@ function applyInterfaceProfile(profile) {
 
 function render() {
   root.innerHTML = '';
+  document.documentElement.dataset.activeTab = appState.activeTab;
   renderTitleBar(root, navigate);
   const area = document.createElement('section');
   area.className = 'content-area';
