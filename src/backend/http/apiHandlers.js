@@ -46,6 +46,7 @@ export function registerApi(router, services) {
     return { body: versions };
   });
 
+  router.register('POST', ROUTES.installVersionPlan, async ({ body }) => ({ body: await versionService.planVersionInstall(body.versionId) }));
   router.register('POST', ROUTES.installVersion, async ({ body }) => ({ body: await versionService.installVersion(body.versionId) }));
   router.register('POST', ROUTES.launchPlan, async ({ body }) => ({ body: await launcherService.buildLaunchPlan(body) }));
   router.register('POST', ROUTES.launch, async ({ body }) => ({ body: await launcherService.launch(body) }));
@@ -64,10 +65,15 @@ export function registerApi(router, services) {
     category: url.searchParams.get('category') || 'mods'
   }) }));
   router.register('POST', ROUTES.installResource, async ({ body }) => ({ body: await contentService.installResource(body) }));
+  router.register('POST', ROUTES.removeResource, async ({ body }) => ({ body: await contentService.removeInstalledResource(body) }));
   router.register('POST', ROUTES.modpackManifest, async ({ body }) => ({ body: await contentService.modpackManifest(body) }));
   router.register('GET', ROUTES.loaders, async ({ url }) => ({ body: await contentService.loaderMetadata(url.searchParams.get('gameVersion') || '') }));
 
   router.register('GET', ROUTES.downloads, async () => ({ body: downloadQueue.list() }));
+  router.register('POST', ROUTES.downloads, async ({ body }) => {
+    if (body.action === 'cancel') return { body: downloadQueue.cancel(body.id) };
+    throw new Error('Unsupported download action');
+  });
   router.register('GET', ROUTES.community, async ({ url }) => ({ body: communityStore.list({ filter: url.searchParams.get('filter') || 'recommended', sort: url.searchParams.get('sort') || 'latest' }) }));
   router.register('POST', ROUTES.community, async ({ body }) => {
     if (body.action === 'create') return { body: await communityStore.create(body) };

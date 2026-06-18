@@ -2,6 +2,7 @@ import { CONTENT_INDEX_FILE } from '../../shared/constants.js';
 import { nowIso, requireString, toSafeFileSegment } from '../../shared/validation.js';
 import { ensureDirectory, readJsonFile, writeJsonFile } from '../storage/projectPaths.js';
 import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
 
 export const CONTENT_TYPES = Object.freeze({
   mods: { projectType: 'mod', directory: 'mods', curseForgeClassId: 6, title: 'Mods' },
@@ -94,6 +95,17 @@ export class ContentIndex {
     await ensureDirectory(join(process.cwd(), '.runtime'));
     await writeJsonFile(this.path, this.state);
     return clean;
+  }
+
+
+  async remove(id, path = '') {
+    const before = this.state.installed || [];
+    const target = before.find(item => item.id === id && (!path || item.path === path));
+    if (!target) throw new Error('Installed resource not found');
+    this.state.installed = before.filter(item => !(item.id === target.id && item.path === target.path));
+    await writeJsonFile(this.path, this.state);
+    await rm(target.path, { force: true }).catch(() => {});
+    return { removed: true, resource: target };
   }
 
   list() {

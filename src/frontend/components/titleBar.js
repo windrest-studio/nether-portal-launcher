@@ -24,7 +24,7 @@ export function renderTitleBar(root, navigate) {
     </button>
     <nav class="nav-capsule" aria-label="主导航">${nav.map(([key, label]) => `<button class="nav-item ${appState.activeTab === key ? 'active' : ''}" data-tab="${key}" title="${label}" aria-label="${label}">${icon(key, { label })}</button>`).join('')}</nav>
     <button class="software-zone" type="button" aria-label="检测更新">
-      <div><div class="primary-text">Nether Portal Launcher</div><div class="secondary-text"><span>0.7.9</span><span class="update-flag" hidden>（有新版本）</span></div></div>
+      <div><div class="primary-text">Nether Portal Launcher</div><div class="secondary-text"><span>0.7.10</span><span class="update-flag" hidden>（有新版本）</span></div></div>
       <img class="brand-logo" src="/assets/logo.svg" alt="">
     </button>`;
   node.querySelectorAll('.nav-item').forEach(button => button.addEventListener('click', () => navigate(button.dataset.tab)));

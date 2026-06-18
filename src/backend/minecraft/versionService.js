@@ -55,6 +55,41 @@ export class VersionService {
     return json;
   }
 
+
+  async planVersionInstall(versionId) {
+    const context = currentRuleContext();
+    const versionJson = await this.getVersionJson(versionId);
+    const versionPlan = createVersionDownloadPlan(versionJson, this.directories, context);
+    const assetIndexInfo = versionJson.assetIndex || {};
+    const assetIndexPath = join(this.directories.assets, 'indexes', `${assetIndexInfo.id}.json`);
+    const assetIndexItem = assetIndexInfo.url ? [{
+      type: 'assetIndex',
+      name: `${assetIndexInfo.id}.json`,
+      url: assetIndexInfo.url,
+      sha1: assetIndexInfo.sha1,
+      size: assetIndexInfo.size,
+      path: assetIndexPath
+    }] : [];
+    let assetCount = 0;
+    let assetBytes = 0;
+    if (assetIndexInfo.id && await fileExists(assetIndexPath)) {
+      const assetIndex = await readJsonFile(assetIndexPath, { objects: {} });
+      const assets = createAssetDownloadPlan(assetIndex, this.directories, this.config.minecraft.resourcesBaseUrl);
+      assetCount = assets.length;
+      assetBytes = assets.reduce((total, item) => total + Number(item.size || 0), 0);
+    }
+    const primaryItems = [...versionPlan, ...assetIndexItem];
+    const totalBytes = primaryItems.reduce((total, item) => total + Number(item.size || 0), 0) + assetBytes;
+    return {
+      versionId,
+      items: primaryItems.map(item => ({ type: item.type, name: item.name, path: item.path, size: item.size || 0, sha1: item.sha1 || '' })),
+      assetCount,
+      assetBytes,
+      fileCount: primaryItems.length + assetCount,
+      totalBytes
+    };
+  }
+
   async installVersion(versionId) {
     const context = currentRuleContext();
     const versionJson = await this.getVersionJson(versionId);

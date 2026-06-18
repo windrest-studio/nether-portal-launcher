@@ -157,6 +157,12 @@ export class ContentService {
     return { installed: true, job: { ...job, promise: undefined, controller: undefined }, record };
   }
 
+
+  async removeInstalledResource({ id, path = '' }) {
+    requireString(id, 'resource id');
+    return this.index.remove(id, path);
+  }
+
   async modpackManifest({ archivePath, targetDirectory }) {
     const summary = await inspectModpackArchive(archivePath);
     const directory = targetDirectory || join(process.cwd(), '.runtime', 'modpacks', toSafeFileSegment(summary.manifest.name));
