@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-active-tab="home" data-wallpaper-tone="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,10 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div id="wallpaper" aria-hidden="true"></div>
+  <div id="wallpaper-stack" aria-hidden="true">
+    <div class="wallpaper-layer" data-layer="a"></div>
+    <div class="wallpaper-layer" data-layer="b"></div>
+  </div>
   <main id="app" class="app-shell"></main>
   <script type="module" src="/app.js"></script>
 </body>
