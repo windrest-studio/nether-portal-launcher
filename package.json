@@ -1,6 +1,6 @@
 {
   "name": "nether-portal-launcher",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Nether Portal Launcher for Minecraft Java Edition with account, version, content and launch management.",
   "type": "module",
   "private": true,

@@ -1,5 +1,5 @@
 export const PROJECT_NAME = 'Nether Portal Launcher';
-export const PROJECT_VERSION = '0.9.0';
+export const PROJECT_VERSION = '0.9.1';
 export const STATE_FILE = 'state.json';
 export const ACCOUNTS_FILE = 'accounts.vault.json';
 export const COMMUNITY_FILE = 'community.json';
