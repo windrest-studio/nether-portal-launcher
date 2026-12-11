@@ -39,7 +39,8 @@ function clockText() {
 }
 
 function clockMarkup(time) {
-  return `<span class="clock-depth" aria-hidden="true">${time}</span><span class="clock-face">${time}</span><span class="clock-rim" aria-hidden="true">${time}</span>`;
+  const [hours, minutes] = String(time).split(':');
+  return `<span class="clock-face"><span data-clock="hh">${hours}</span><span class="clock-colon" aria-hidden="true"><i></i><i></i></span><span data-clock="mm">${minutes}</span></span>`;
 }
 
 function currentVersion() {
@@ -237,7 +238,12 @@ function setupClock(widget) {
   const tick = () => {
     if (!widget.isConnected) return;
     const value = clockText();
-    for (const node of widget.querySelectorAll('.clock-face, .clock-depth, .clock-rim')) node.textContent = value.time;
+    const face = widget.querySelector('.clock-face');
+    if (face) {
+      const [hours, minutes] = value.time.split(':');
+      face.querySelector('[data-clock="hh"]').textContent = hours;
+      face.querySelector('[data-clock="mm"]').textContent = minutes;
+    }
     widget.querySelector('.clock-date').textContent = value.date;
   };
   let timer = 0;
@@ -383,7 +389,7 @@ function openPersonalize(widget) {
       <div class="personalize-grid">
         <div class="widget-preview-card" data-preview>
           <div class="preview-widget" data-preview-widget>
-            <div class="clock-time">${escapeHtml(clockText().time)}</div>
+            <div class="clock-time">${clockMarkup(clockText().time)}</div>
             <div class="clock-date">${escapeHtml(clockText().date)}</div>
           </div>
         </div>

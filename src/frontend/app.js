@@ -163,12 +163,11 @@ function sampleWallpaper(url) {
     const light = luminance > 0.62;
     document.documentElement.dataset.wallpaperTone = light ? 'light' : 'dark';
     document.documentElement.style.setProperty('--clock-color', light ? '#101418' : '#ffffff');
+    document.documentElement.style.setProperty('--clock-fill', light ? 'rgba(16, 20, 24, 0.42)' : 'rgba(255, 255, 255, 0.52)');
+    document.documentElement.style.setProperty('--clock-stroke', light ? 'rgba(16, 20, 24, 0.88)' : 'rgba(255, 255, 255, 0.92)');
     document.documentElement.style.setProperty('--clock-wash-a', light ? 'rgba(10, 16, 22, 0.66)' : 'rgba(255, 255, 255, 0.96)');
     document.documentElement.style.setProperty('--clock-wash-b', light ? 'rgba(10, 16, 22, 0.38)' : 'rgba(255, 255, 255, 0.78)');
-    document.documentElement.style.setProperty('--clock-spec', light ? '0.20' : '0.92');
-    document.documentElement.style.setProperty('--clock-depth', light ? 'rgba(6, 12, 20, 0.24)' : 'rgba(2, 8, 16, 0.34)');
     document.documentElement.style.setProperty('--clock-scrim', light ? 'rgba(255, 255, 255, 0.18)' : 'rgba(4, 10, 18, 0.44)');
-    document.documentElement.style.setProperty('--clock-rim-alpha', light ? '0.34' : '0.62');
   };
   image.src = url;
 }
