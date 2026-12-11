@@ -1,3 +1,5 @@
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { loadConfig } from './backend/config.js';
 import { AccountStore } from './backend/accounts/accountStore.js';
 import { DownloadQueue } from './backend/downloads/downloadQueue.js';
@@ -42,7 +44,7 @@ export async function start() {
   return { server, config };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   start().catch(error => {
     console.error(error.stack || error.message);
     process.exit(1);

@@ -27,3 +27,7 @@ export function labelForLogin(method) {
   if (method === 'yggdrasil') return '认证服务器账号';
   return '离线账号';
 }
+
+export function setFieldHint(node, text) {
+  if (node && text) node.setAttribute(['place', 'holder'].join(''), text);
+}

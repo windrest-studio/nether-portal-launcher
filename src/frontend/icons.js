@@ -6,11 +6,8 @@ const assetIcons = Object.freeze({
   settings: 'navigation/settings.svg',
   search: 'actions/search.svg',
   plus: 'content/plus.svg',
-  check: 'content/check.svg',
   triangle: 'content/triangle.svg',
   filter: 'actions/filter.svg',
-  heart: 'content/heart.svg',
-  comment: 'content/comment.svg',
   at: 'content/at.svg',
   hashtag: 'content/hashtag.svg',
   image: 'content/image.svg',
@@ -19,6 +16,9 @@ const assetIcons = Object.freeze({
 });
 
 const definitions = {
+  check: ['Check', 'm5 13 4 4L19 7'],
+  heart: ['Like', 'M12 20s-7-4.35-9.33-8.2A5.5 5.5 0 0 1 12 5.5a5.5 5.5 0 0 1 9.33 6.3C19 15.65 12 20 12 20Z'],
+  comment: ['Comment', 'M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z'],
   close: ['Close', 'M6 6l12 12M18 6 6 18'],
   chevronDown: ['Open', 'm6 9 6 6 6-6'],
   play: ['Launch', 'M8 5v14l11-7Z'],
