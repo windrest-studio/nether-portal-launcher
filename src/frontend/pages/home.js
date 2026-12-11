@@ -38,6 +38,10 @@ function clockText() {
   };
 }
 
+function clockMarkup(time) {
+  return `<span class="clock-depth" aria-hidden="true">${time}</span><span class="clock-face">${time}</span><span class="clock-rim" aria-hidden="true">${time}</span>`;
+}
+
 function currentVersion() {
   const instance = selectedInstance();
   if (instance) return { versionId: instance.versionId, name: instance.name || instance.versionId, loader: instance.loader || 'none', instanceId: instance.id };
@@ -76,12 +80,13 @@ export function renderHome(page) {
       <section class="player-skin" aria-label="当前玩家皮肤">
         <img class="skin-body" src="${escapeHtml(bodySkinUrl(account))}" alt="">
       </section>
+      <div class="home-depth" aria-hidden="true"></div>
       <button class="launch-button ${ready ? '' : 'is-empty'}" type="button" data-role="launch">
         <span class="launch-title">启动游戏</span>
         <span class="launch-version">${escapeHtml(version ? version.name : '请选择版本')}</span>
       </button>
       <section class="home-widget ${widgetState.background === 'blend' ? 'is-blended' : ''}" data-role="widget" aria-label="时间组件">
-        <div class="clock-time">--:--</div>
+        <div class="clock-time" data-role="clock">${clockMarkup(clockText().time)}</div>
         <div class="clock-date"></div>
       </section>
       <button class="home-fab" type="button" data-role="add-widget" aria-label="添加组件">${icon('plus')}</button>
@@ -127,6 +132,30 @@ export function renderHome(page) {
 
   page.querySelector('[data-role="add-widget"]').addEventListener('click', event => showWidgetPicker(event.currentTarget));
   setupClock(page.querySelector('[data-role="widget"]'));
+  setupParallax(page);
+}
+
+function setupParallax(page) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.matchMedia('(pointer: fine)').matches) return;
+  let frame = 0;
+  const paint = (x, y) => {
+    page.style.setProperty('--px', x.toFixed(3));
+    page.style.setProperty('--py', y.toFixed(3));
+  };
+  page.addEventListener('pointermove', event => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const box = page.getBoundingClientRect();
+      paint(((event.clientX - box.left) / box.width - 0.5) * 2, ((event.clientY - box.top) / box.height - 0.5) * 2);
+    });
+  });
+  page.addEventListener('pointerleave', () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    paint(0, 0);
+  });
 }
 
 function showVersions(anchor) {
@@ -208,7 +237,7 @@ function setupClock(widget) {
   const tick = () => {
     if (!widget.isConnected) return;
     const value = clockText();
-    widget.querySelector('.clock-time').textContent = value.time;
+    for (const node of widget.querySelectorAll('.clock-face, .clock-depth, .clock-rim')) node.textContent = value.time;
     widget.querySelector('.clock-date').textContent = value.date;
   };
   let timer = 0;

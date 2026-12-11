@@ -20,6 +20,10 @@
   --shadow-soft: 0 12px 34px rgba(15, 23, 42, 0.12);
   --shadow-pop: 0 18px 48px rgba(15, 23, 42, 0.18);
   --clock-color: #ffffff;
+  --clock-spec: 0.92;
+  --clock-depth: rgba(2, 8, 16, 0.34);
+  --clock-scrim: rgba(4, 10, 18, 0.44);
+  --clock-rim-alpha: 0.62;
   --chrome-bar: rgba(255, 255, 255, 0.74);
   --chrome-line: rgba(255, 255, 255, 0.45);
   --chrome-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 8px 26px rgba(15, 23, 42, 0.07);
@@ -373,6 +377,9 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
   to { opacity: 1; transform: none; }
 }
 
+/* impeccable-disable gradient-text: 首页时钟刻意把壁纸透进字面形成玻璃材质，
+   属于启动器的核心视觉效果，不是装饰性标题；侧壁和高光边保证可读性。 */
+
 /* ------------------------------ 首页 ------------------------------ */
 
 .home-page { position: relative; width: 100%; height: 100%; isolation: isolate; }
@@ -388,6 +395,20 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
   pointer-events: none;
   z-index: 0;
 }
+
+.home-depth {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background-image: var(--depth-image, none);
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 620ms ease;
+}
+
+html[data-has-depth="true"] .home-depth { opacity: 1; }
 
 .player-skin {
   position: absolute;
@@ -440,14 +461,14 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  box-shadow: 0 12px 28px rgba(12, 120, 190, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  box-shadow: 0 12px 28px rgba(4, 10, 18, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.30);
   transition: transform 180ms ease, box-shadow 220ms ease, background 240ms ease, color 240ms ease;
   user-select: none;
   -webkit-user-select: none;
-  z-index: 3;
+  z-index: 4;
 }
 
-.launch-button:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(12, 120, 190, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.34); }
+.launch-button:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(4, 10, 18, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.34); }
 .launch-button:active { transform: scale(0.985); }
 .launch-title { font-size: clamp(17px, 2.2vh, 20px); font-weight: 650; letter-spacing: 0.02em; }
 .launch-version { font-size: 12px; color: rgba(255, 255, 255, 0.78); }
@@ -514,12 +535,35 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
 .home-widget.is-hidden { opacity: 0; transform: translate(-50%, -50%) scale(0.94); pointer-events: none; }
 
 .clock-time {
+  position: relative;
+  display: block;
   font-size: clamp(54px, 10.5vh, 104px);
   line-height: 1;
   font-weight: 560;
   letter-spacing: 0.02em;
   text-shadow: 0 4px 26px rgba(15, 23, 42, 0.28);
+  isolation: isolate;
 }
+
+.clock-face,
+.clock-depth,
+.clock-rim { display: block; white-space: nowrap; }
+
+.clock-face { position: relative; z-index: 1; color: inherit; }
+
+.clock-depth,
+.clock-rim {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  pointer-events: none;
+}
+
+.clock-depth { z-index: 0; color: transparent; }
+.clock-rim { z-index: 2; color: transparent; }
+
+.home-widget:not(.is-blended) .clock-depth,
+.home-widget:not(.is-blended) .clock-rim { display: none; }
 
 .clock-date {
   font-size: clamp(11px, 1.5vh, 14px);
@@ -533,21 +577,84 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
 .home-widget.is-solid .clock-date { text-shadow: none; color: #14181c; }
 
 .home-widget.is-blended .clock-time {
-  font-size: clamp(78px, 10.9vw, 178px);
+  font-size: clamp(80px, 11.5vw, 188px);
   line-height: 0.92;
   font-weight: 300;
   letter-spacing: -0.055em;
-  padding: 6px 12px 8px;
+  padding: 0;
+}
+
+/* 壁纸透进字面：底层是壁纸，表面是带高光的玻璃膜 */
+.home-widget.is-blended .clock-face {
   color: transparent;
   -webkit-text-fill-color: transparent;
-  background-image: linear-gradient(165deg, var(--clock-wash-a), var(--clock-wash-b) 62%, var(--clock-wash-a)), var(--clock-wallpaper, none);
+  padding: 6px 12px 8px;
+  background-image:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 1)) 0%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.55)) 24%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.36)) 46%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.62)) 58%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.28)) 78%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.52)) 100%),
+    linear-gradient(165deg,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.72)),
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.30)) 58%,
+      rgba(255, 255, 255, calc(var(--clock-spec, 0.92) * 0.50))),
+    var(--clock-wallpaper, none);
   background-size: cover;
-  background-position: center;
+  background-position:
+    calc(50% + (var(--px, 0) * 10px)) calc(50% + (var(--py, 0) * 7px)),
+    center,
+    center;
   background-attachment: fixed;
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28)) drop-shadow(0 16px 42px rgba(0, 0, 0, 0.30));
-  text-shadow: none;
+  filter:
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.26))
+    drop-shadow(0 2px 3px rgba(4, 8, 14, 0.38))
+    drop-shadow(0 16px 32px rgba(4, 8, 14, 0.32));
+}
+
+/* 字的侧壁：给玻璃字一个真实的厚度，而不是外发光 */
+.home-widget.is-blended .clock-depth {
+  color: var(--clock-depth, rgba(2, 8, 16, 0.34));
+  padding: 6px 12px 8px;
+  filter: blur(0.35px);
+  text-shadow:
+    0 1px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 2px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 3px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 5px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 8px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 12px 0 var(--clock-depth, rgba(2, 8, 16, 0.34)),
+    0 18px 26px rgba(2, 8, 16, 0.30);
+  transform: translate(
+    calc(3px + (var(--px, 0) * 2px)),
+    calc(4px + (var(--py, 0) * 2px))
+  );
+}
+
+/* 顶部高光边：只擦亮字的上沿，制造厚度和光源 */
+.home-widget.is-blended .clock-rim {
+  padding: 6px 12px 8px;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, var(--clock-rim-alpha, 0.62));
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 28%, rgba(0, 0, 0, 0.20) 52%, transparent 68%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 28%, rgba(0, 0, 0, 0.20) 52%, transparent 68%);
+  mix-blend-mode: soft-light;
+  transform: translate(calc(var(--px, 0) * 1px), calc((var(--py, 0) * 1px) - 1px));
+}
+
+/* 字后的柔光，不是卡片：只把字从复杂壁纸里托起来 */
+.home-widget.is-blended .clock-time::before {
+  content: "";
+  position: absolute;
+  inset: -16% -13%;
+  z-index: -1;
+  border-radius: 40%;
+  background: radial-gradient(ellipse at 50% 54%, var(--clock-scrim, rgba(4, 10, 18, 0.44)), transparent 70%);
+  filter: blur(22px);
+  pointer-events: none;
 }
 
 .home-widget.is-blended .clock-date {
@@ -564,6 +671,7 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
 
 .home-fab {
   position: absolute;
+  z-index: 4;
   right: var(--page-pad);
   bottom: 3.4vh;
   width: clamp(40px, 5.4vh, 50px);
@@ -702,6 +810,7 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
   letter-spacing: -0.05em;
   color: transparent;
   -webkit-text-fill-color: transparent;
+  padding: 6px 12px 8px;
   background-image: linear-gradient(165deg, var(--clock-wash-a), var(--clock-wash-b) 62%, var(--clock-wash-a)), var(--clock-wallpaper, none);
   background-size: cover;
   background-position: center;
@@ -1789,6 +1898,6 @@ input[type="range"]::-webkit-slider-thumb {
 @media (max-width: 520px) {
   .player-skin { width: 46px; height: 94px; left: 18px; top: auto; bottom: calc(3.4vh + 82px); }
   .player-skin img { width: 100%; height: 100%; object-fit: contain; }
-  .home-widget.is-blended .clock-time { font-size: clamp(46px, 15vw, 64px); }
-  .home-widget.is-blended .clock-date { font-size: 10px; letter-spacing: 0.08em; }
+  .home-widget.is-blended .clock-time { font-size: clamp(50px, 16.5vw, 72px); }
+  .home-widget.is-blended .clock-date { font-size: 11px; letter-spacing: 0.08em; }
 }
