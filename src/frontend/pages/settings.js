@@ -2,194 +2,397 @@ import { appState, setState } from '../state.js';
 import { api } from '../api.js';
 import { icon } from '../icons.js';
 import { toast } from '../components/toast.js';
-import { escapeHtml } from '../ui/sanitize.js';
+import { openAccountPanel } from '../components/titleBar.js';
+import { escapeHtml, setFieldHint } from '../ui/sanitize.js';
 
-const groups = [
-  ['general','常规','settings'],
-  ['accounts','账户','account'],
-  ['game','游戏','play'],
-  ['mods-packs','模组与整合包','mod'],
-  ['downloads','下载','download'],
-  ['interface','界面','language'],
-  ['performance','性能','speed'],
-  ['advanced','高级','shield']
+const GROUPS = [
+  { key: 'system', label: '系统', icon: 'window', title: '系统', desc: '启动行为、窗口尺寸与开发者选项。' },
+  { key: 'personal', label: '个性化', icon: 'spark', title: '个性化', desc: '主题、强调色与界面动态效果。' },
+  { key: 'apps', label: '应用', icon: 'mod', title: '应用', desc: '内容来源与资源安装策略。' },
+  { key: 'accounts', label: '账户', icon: 'account', title: '账户', desc: '登录凭据刷新与皮肤显示。' },
+  { key: 'gaming', label: '游戏', icon: 'play', title: '游戏', desc: 'Java 运行时与内存分配。' },
+  { key: 'network', label: '网络和 Internet', icon: 'network', title: '网络和 Internet', desc: '下载源、代理与联机参数。' },
+  { key: 'update', label: '更新和安全', icon: 'shield', title: '更新和安全', desc: '更新通道、备份与日志记录。' }
 ];
 
-function currentSettings() {
-  return appState.settings?.user || appState.settings || {};
+const BACKUP_ITEMS = [
+  ['worlds', '世界存档'],
+  ['options', '游戏选项'],
+  ['config', '配置文件夹'],
+  ['mods', '模组'],
+  ['screenshots', '截图'],
+  ['resourcepacks', '资源包'],
+  ['shaderpacks', '光影包']
+];
+
+let draft = null;
+let activeGroup = '';
+const timers = new Map();
+
+function settingsRoot() {
+  if (!draft) {
+    const source = appState.settings?.user || appState.settings || {};
+    draft = structuredCloneSafe(source);
+  }
+  return draft;
 }
 
-function valueOf(group, key, fallback = '') {
-  const values = currentSettings()[group] || {};
-  return values[key] ?? fallback;
+function structuredCloneSafe(value) {
+  try {
+    return structuredClone(value);
+  } catch {
+    return JSON.parse(JSON.stringify(value || {}));
+  }
+}
+
+function groupValues(name) {
+  const root = settingsRoot();
+  if (!root[name]) root[name] = {};
+  return root[name];
+}
+
+function queueSave(name) {
+  clearTimeout(timers.get(name));
+  setStatus('正在保存…');
+  timers.set(name, setTimeout(async () => {
+    try {
+      const result = await api.updateSettings(name, groupValues(name));
+      appState.settings = result;
+      draft = structuredCloneSafe(result);
+      setStatus('已保存');
+      setTimeout(() => setStatus(''), 1600);
+    } catch (error) {
+      setStatus('保存失败');
+      toast(error.message, 4000);
+    }
+  }, 320));
+}
+
+function setStatus(text) {
+  const node = document.querySelector('.settings-status');
+  if (node) node.textContent = text;
 }
 
 export function renderSettings(page) {
-  page.innerHTML = `<section class="settings-layout landscape-locked">
-    <nav class="side-list settings-nav glass-card">${groups.map(([key,label,iconName]) => `<button data-group="${key}" class="${appState.settingsGroup === key ? 'active' : ''}">${icon(iconName)}<span>${label}</span></button>`).join('')}</nav>
-    <section class="detail-panel settings-detail">${settingDetail(appState.settingsGroup)}</section>
-    <div class="orientation-lock glass-card"><strong>请旋转屏幕至横屏模式</strong><span>设置页需要横屏分屏空间。</span></div>
-  </section>`;
-  page.querySelectorAll('[data-group]').forEach(button => button.addEventListener('click', () => setState({ settingsGroup: button.dataset.group })));
-  page.querySelector('[data-save-settings]')?.addEventListener('click', () => saveGroup(page));
-  page.querySelector('[data-add-offline]')?.addEventListener('click', addOfflineAccount);
-  page.querySelector('[data-start-ms]')?.addEventListener('click', startMicrosoftLogin);
+  if (!GROUPS.some(group => group.key === appState.settingsGroup)) appState.settingsGroup = GROUPS[0].key;
+  page.innerHTML = `
+    <div class="settings-page">
+      <aside class="settings-side">
+        <div class="settings-side-title">设置</div>
+        ${GROUPS.map(group => `
+          <button class="settings-group" type="button" data-group="${group.key}">
+            ${icon(group.icon)}<span>${group.label}</span>
+          </button>`).join('')}
+        <div class="settings-status" aria-live="polite"></div>
+      </aside>
+      <section class="settings-detail" data-role="detail"></section>
+    </div>`;
+
+  for (const button of page.querySelectorAll('.settings-group')) {
+    button.addEventListener('click', () => {
+      setState({ settingsGroup: button.dataset.group });
+      paintGroup(page);
+    });
+  }
+  paintGroup(page);
 }
 
-function settingDetail(key) {
-  const label = groups.find(item => item[0] === key)?.[1] || '常规';
-  return `<div class="setting-summary"><strong>${label}</strong><div class="secondary-text">${summaryFor(key)}</div></div>${cardsFor(key)}<div class="settings-bottom"><button class="pill-button primary" data-save-settings>保存设置</button></div>`;
+function paintGroup(page) {
+  activeGroup = appState.settingsGroup;
+  for (const button of page.querySelectorAll('.settings-group')) {
+    button.classList.toggle('is-active', button.dataset.group === activeGroup);
+  }
+  const detail = page.querySelector('[data-role="detail"]');
+  const meta = GROUPS.find(group => group.key === activeGroup) || GROUPS[0];
+  detail.innerHTML = `<h2 class="settings-section-title">${meta.title}</h2><p class="settings-group-desc">${meta.desc}</p>`;
+  detail.appendChild(buildGroup(activeGroup, detail));
 }
 
-function summaryFor(key) {
-  const settings = currentSettings();
-  const summary = {
-    general: `目录 ${settings.launch?.gameDirectory || '.minecraft'} / 语言 ${settings.appearance?.language || 'zh-CN'} / 主题 ${settings.appearance?.theme || 'light'}`,
-    accounts: `账号 ${appState.accounts.accounts.length} 个 / 皮肤 ${settings.account?.skinModel || 'steve'} / Token ${settings.account?.tokenRefreshLeadMinutes || 30} 分钟`,
-    game: `Java ${settings.runtime?.globalJavaPath || '自动检测'} / 内存 ${settings.runtime?.minMemoryMb || 1024}-${settings.runtime?.maxMemoryMb || 4096} MB`,
-    'mods-packs': `来源 ${settings.content?.defaultSource || 'modrinth'} / 隔离 ${settings.launch?.versionIsolation ? '开启' : '关闭'}`,
-    downloads: `源 ${settings.network?.mirror || 'official'} / 并发 ${settings.network?.concurrency || 4} / 代理 ${settings.network?.proxyMode || 'system'}`,
-    interface: `壁纸 ${settings.appearance?.backgroundKind || 'gradient'} / 动画 ${settings.appearance?.motionLevel || 'standard'}`,
-    performance: `GPU ${settings.window?.gpuPreference || 'system'} / 后台下载 ${settings.network?.backgroundDownloads ? '开启' : '关闭'}`,
-    advanced: `日志 ${settings.debug?.logLevel || 'info'} / 自动检查 ${settings.updates?.autoCheck ? '开启' : '关闭'}`
+/* ------------------------------ 构建器 ------------------------------ */
+
+function buildGroup(name, detail) {
+  const fragment = document.createDocumentFragment();
+  const addSection = (title, rows) => {
+    if (!rows.length) return;
+    const heading = document.createElement('h3');
+    heading.className = 'settings-subtitle';
+    heading.textContent = title;
+    fragment.appendChild(heading);
+    const card = document.createElement('div');
+    card.className = 'settings-card';
+    for (const row of rows) card.appendChild(row);
+    fragment.appendChild(card);
   };
-  return summary[key] || '';
-}
 
-function cardsFor(key) {
-  if (key === 'general') return generalCards();
-  if (key === 'accounts') return accountCards();
-  if (key === 'game') return gameCards();
-  if (key === 'mods-packs') return modpackCards();
-  if (key === 'downloads') return downloadCards();
-  if (key === 'interface') return interfaceCards();
-  if (key === 'performance') return performanceCards();
-  return advancedCards();
-}
-
-function generalCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card wide"><h3>游戏目录</h3>${inputField('launch', 'gameDirectory', valueOf('launch', 'gameDirectory', '.minecraft'))}</div>
-    <div class="setting-card"><h3>启动器语言</h3>${selectField('appearance', 'language', valueOf('appearance', 'language', 'zh-CN'), [['zh-CN','简体中文'],['zh-TW','繁体中文'],['en-US','English'],['ja-JP','日本語']])}</div>
-    <div class="setting-card"><h3>自动更新检查</h3>${booleanField('updates', 'autoCheck', valueOf('updates', 'autoCheck', true))}</div>
-    <div class="setting-card"><h3>启动器主题</h3>${selectField('appearance', 'theme', valueOf('appearance', 'theme', 'light'), [['light','浅色'],['dark','深色'],['system','跟随系统']])}</div>
-  </div>`;
-}
-
-function accountCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card wide"><h3>当前账户信息</h3>${appState.accounts.accounts.map(account => `<div class="account-setting-row"><span class="mini-avatar">${account.skinUrl ? `<img src="${escapeHtml(account.skinUrl)}" alt="">` : '<img src="/assets/skins/steve.png" alt="">'}</span><span><strong>${escapeHtml(account.name)}</strong><br><span class="secondary-text">${escapeHtml(account.loginMethodLabel)}</span></span><button class="pill-button">${account.id === appState.accounts.selectedAccountId ? '当前账户' : '切换账户'}</button></div>`).join('') || '<p>未添加账户</p>'}</div>
-    <div class="setting-card"><h3>账户切换</h3><button class="pill-button primary" data-start-ms>微软登录</button><button class="pill-button">外置登录</button><button class="pill-button" data-add-offline>离线登录</button></div>
-    <div class="setting-card"><h3>皮肤管理</h3>${selectField('account', 'skinModel', valueOf('account', 'skinModel', 'steve'), [['steve','Steve'],['alex','Alex']])}${inputField('account', 'skinFile', valueOf('account', 'skinFile', ''))}</div>
-    <div class="setting-card"><h3>披风管理</h3>${inputField('account', 'capeFile', valueOf('account', 'capeFile', ''))}</div>
-  </div>`;
-}
-
-function gameCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card wide"><h3>Java路径</h3>${inputField('runtime', 'globalJavaPath', valueOf('runtime', 'globalJavaPath', ''))}</div>
-    <div class="setting-card"><h3>JVM参数 -Xmx</h3>${numberField('runtime', 'maxMemoryMb', valueOf('runtime', 'maxMemoryMb', 4096), 512, 131072)}</div>
-    <div class="setting-card"><h3>JVM参数 -Xms</h3>${numberField('runtime', 'minMemoryMb', valueOf('runtime', 'minMemoryMb', 1024), 256, 131072)}</div>
-    <div class="setting-card wide"><h3>额外JVM参数</h3>${textareaField('runtime', 'jvmArguments', valueOf('runtime', 'jvmArguments', ''))}</div>
-    <div class="setting-card"><h3>游戏分辨率</h3>${numberField('window', 'width', valueOf('window', 'width', 1280), 320, 16384)}${numberField('window', 'height', valueOf('window', 'height', 720), 240, 16384)}</div>
-    <div class="setting-card"><h3>全屏模式</h3>${booleanField('window', 'fullscreen', valueOf('window', 'fullscreen', false))}</div>
-    <div class="setting-card wide"><h3>Java运行时管理</h3>${inputField('runtime', 'runtimePolicy', valueOf('runtime', 'runtimePolicy', 'auto'))}</div>
-  </div>`;
-}
-
-function modpackCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card"><h3>模组加载器管理</h3>${booleanField('content', 'autoForge', valueOf('content', 'autoForge', false))}${booleanField('content', 'autoFabric', valueOf('content', 'autoFabric', false))}${booleanField('content', 'autoNeoForge', valueOf('content', 'autoNeoForge', false))}${booleanField('content', 'autoQuilt', valueOf('content', 'autoQuilt', false))}</div>
-    <div class="setting-card"><h3>版本隔离</h3>${booleanField('launch', 'versionIsolation', valueOf('launch', 'versionIsolation', true))}${booleanField('launch', 'instanceIsolation', valueOf('launch', 'instanceIsolation', true))}</div>
-    <div class="setting-card"><h3>整合包导入</h3>${selectField('content', 'modpackImportStrategy', valueOf('content', 'modpackImportStrategy', 'wizard'), [['wizard','向导'],['replace','覆盖'],['merge','合并']])}</div>
-    <div class="setting-card"><h3>模组源平台</h3>${selectField('content', 'defaultSource', valueOf('content', 'defaultSource', 'modrinth'), [['modrinth','Modrinth'],['curseforge','CurseForge'],['all','全部']])}</div>
-  </div>`;
-}
-
-function downloadCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card"><h3>下载源选择</h3>${selectField('network', 'mirror', valueOf('network', 'mirror', 'official'), [['official','官方源'],['modrinth','Modrinth'],['curseforge','CurseForge'],['auto','自动']])}</div>
-    <div class="setting-card"><h3>并发线程数</h3>${numberField('network', 'concurrency', valueOf('network', 'concurrency', 4), 1, 16)}</div>
-    <div class="setting-card wide"><h3>下载路径</h3>${inputField('network', 'downloadDirectory', valueOf('network', 'downloadDirectory', ''))}</div>
-    <div class="setting-card"><h3>下载速度限制</h3>${booleanField('network', 'limitSpeed', valueOf('network', 'limitSpeed', false))}${numberField('network', 'speedLimitKbps', valueOf('network', 'speedLimitKbps', 0), 0, 1048576)}</div>
-  </div>`;
-}
-
-function interfaceCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card"><h3>主题切换</h3>${selectField('appearance', 'theme', valueOf('appearance', 'theme', 'light'), [['light','亮色'],['dark','暗色'],['system','跟随系统']])}</div>
-    <div class="setting-card"><h3>壁纸与模糊</h3>${selectField('appearance', 'backgroundKind', valueOf('appearance', 'backgroundKind', 'gradient'), [['solid','纯色'],['gradient','渐变'],['custom','自定义图片']])}${inputField('appearance', 'backgroundImage', valueOf('appearance', 'backgroundImage', ''))}${numberField('appearance', 'blurPercent', valueOf('appearance', 'blurPercent', 50), 0, 100)}</div>
-    <div class="setting-card"><h3>字体与缩放</h3>${numberField('appearance', 'fontScale', valueOf('appearance', 'fontScale', 100), 80, 140)}</div>
-    <div class="setting-card"><h3>动画效果</h3>${selectField('appearance', 'motionLevel', valueOf('appearance', 'motionLevel', 'standard'), [['standard','开启'],['reduced','关闭']])}</div>
-  </div>`;
-}
-
-function performanceCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card"><h3>内存分配</h3>${numberField('runtime', 'maxMemoryMb', valueOf('runtime', 'maxMemoryMb', 4096), 512, 131072)}</div>
-    <div class="setting-card"><h3>硬件加速</h3>${selectField('window', 'gpuPreference', valueOf('window', 'gpuPreference', 'system'), [['system','系统'],['high-performance','高性能'],['low-power','低功耗']])}</div>
-    <div class="setting-card"><h3>启动加速</h3>${booleanField('launch', 'preloadEnabled', valueOf('launch', 'preloadEnabled', true))}</div>
-    <div class="setting-card"><h3>后台下载</h3>${booleanField('network', 'backgroundDownloads', valueOf('network', 'backgroundDownloads', true))}</div>
-  </div>`;
-}
-
-function advancedCards() {
-  return `<div class="settings-detail-grid">
-    <div class="setting-card"><h3>调试日志</h3>${selectField('debug', 'logLevel', valueOf('debug', 'logLevel', 'info'), [['info','Info'],['warn','Warn'],['error','Error'],['debug','Debug']])}${booleanField('debug', 'performanceLogs', valueOf('debug', 'performanceLogs', false))}</div>
-    <div class="setting-card"><h3>实验性功能</h3>${booleanField('debug', 'enabled', valueOf('debug', 'enabled', false))}</div>
-    <div class="setting-card"><h3>重置所有设置</h3><button class="pill-button danger">重置设置</button></div>
-  </div>`;
-}
-
-function inputField(group, key, value) {
-  return `<label class="field">${key}<input data-store-group="${group}" data-setting="${key}" value="${escapeHtml(value)}"></label>`;
-}
-
-function textareaField(group, key, value) {
-  return `<label class="field">${key}<textarea data-store-group="${group}" data-setting="${key}" rows="4">${escapeHtml(value)}</textarea></label>`;
-}
-
-function numberField(group, key, value, min, max) {
-  return `<label class="field">${key}<input data-store-group="${group}" data-setting="${key}" type="number" min="${min}" max="${max}" value="${escapeHtml(value)}"></label>`;
-}
-
-function booleanField(group, key, value) {
-  return `<label class="switch-row"><span>${key}</span><input data-store-group="${group}" data-setting="${key}" type="checkbox" ${value ? 'checked' : ''}></label>`;
-}
-
-function selectField(group, key, value, options) {
-  return `<label class="field">${key}<select data-store-group="${group}" data-setting="${key}">${options.map(([option,label]) => `<option value="${option}" ${option === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
-}
-
-async function saveGroup(page) {
-  const buckets = new Map();
-  for (const input of page.querySelectorAll('[data-setting][data-store-group]')) {
-    const group = input.dataset.storeGroup;
-    if (!buckets.has(group)) buckets.set(group, {});
-    if (input.type === 'checkbox') buckets.get(group)[input.dataset.setting] = input.checked;
-    else if (input.type === 'number') buckets.get(group)[input.dataset.setting] = Number(input.value);
-    else buckets.get(group)[input.dataset.setting] = input.value;
+  if (name === 'system') {
+    const launch = groupValues('launch');
+    const windowValues = groupValues('window');
+    const debug = groupValues('debug');
+    addSection('启动', [
+      toggleRow('版本隔离', '为每个游戏版本使用独立目录，避免模组互相影响。', launch.versionIsolation, value => { launch.versionIsolation = value; queueSave('launch'); }),
+      toggleRow('实例隔离', '实例之间不共享存档与配置。', launch.instanceIsolation, value => { launch.instanceIsolation = value; queueSave('launch'); }),
+      toggleRow('离线模式', '断网时仍可进入已安装的版本。', launch.offlineMode, value => { launch.offlineMode = value; queueSave('launch'); }),
+      toggleRow('启动后保留启动器', '游戏启动后启动器窗口保持显示。', launch.keepLauncherVisible, value => { launch.keepLauncherVisible = value; queueSave('launch'); }),
+      selectRow('启动后行为', '游戏进程启动完成后启动器如何处理。', [['keep', '保持显示'], ['hide', '最小化'], ['close', '关闭']], windowValues.behaviorAfterLaunch, value => { windowValues.behaviorAfterLaunch = value; queueSave('window'); }),
+      textRow('附加游戏参数', '原样传给游戏主类的参数，留空表示不附加。', launch.gameArguments, value => { launch.gameArguments = value; queueSave('launch'); }, { wide: true, hint: '例如 -fullscreen' })
+    ]);
+    addSection('窗口', [
+      numberRow('窗口宽度', '以像素为单位，范围 320–16384。', windowValues.width, { min: 320, max: 16384, step: 1 }, value => { windowValues.width = value; queueSave('window'); }),
+      numberRow('窗口高度', '以像素为单位，范围 240–16384。', windowValues.height, { min: 240, max: 16384, step: 1 }, value => { windowValues.height = value; queueSave('window'); }),
+      toggleRow('全屏启动', '直接以全屏方式进入游戏。', windowValues.fullscreen, value => { windowValues.fullscreen = value; queueSave('window'); }),
+      toggleRow('解锁帧率', '移除垂直同步带来的帧率上限。', windowValues.unlockFps, value => { windowValues.unlockFps = value; queueSave('window'); }),
+      toggleRow('关闭垂直同步', '可能带来画面撕裂，建议配合高刷新率屏幕使用。', windowValues.disableVsync, value => { windowValues.disableVsync = value; queueSave('window'); }),
+      selectRow('图形处理器', '多显卡设备上指定游戏使用的 GPU。', [['system', '系统默认'], ['high', '高性能'], ['low', '节能']], windowValues.gpuPreference, value => { windowValues.gpuPreference = value; queueSave('window'); })
+    ]);
+    addSection('开发者选项', [
+      toggleRow('启用调试日志', '记录更详细的运行信息，便于排查问题。', debug.enabled, value => { debug.enabled = value; queueSave('debug'); }),
+      toggleRow('性能采样', '定期记录 CPU、内存与下载吞吐。', debug.performanceLogs, value => { debug.performanceLogs = value; queueSave('debug'); }),
+      toggleRow('显示启动命令', '在日志中打印最终生成的 Java 命令行。', debug.showLaunchCommand, value => { debug.showLaunchCommand = value; queueSave('debug'); }),
+      toggleRow('崩溃分析', '异常退出后自动收集诊断信息。', debug.crashAnalysis, value => { debug.crashAnalysis = value; queueSave('debug'); }),
+      selectRow('日志级别', '控制写入磁盘的日志详细程度。', [['error', '仅错误'], ['warn', '警告'], ['info', '信息'], ['debug', '调试']], debug.logLevel, value => { debug.logLevel = value; queueSave('debug'); })
+    ]);
+    return fragment;
   }
-  let user = currentSettings();
-  for (const [group, values] of buckets.entries()) user = await api.updateSettings(group, values);
-  const settings = { ...(appState.settings || {}), user };
-  setState({ settings });
-  toast('设置已保存');
-}
 
-async function addOfflineAccount() {
-  const name = prompt('账号名称');
-  if (!name) return;
-  const accounts = await api.accountAction({ action: 'offline', name });
-  setState({ accounts });
-  toast('账号已添加');
-}
-
-async function startMicrosoftLogin() {
-  try {
-    const device = await api.microsoftDevice();
-    toast(`访问 ${device.verification_uri} 并输入 ${device.user_code}`, 7000);
-  } catch (error) {
-    toast(error.message, 6000);
+  if (name === 'personal') {
+    const appearance = groupValues('appearance');
+    addSection('主题', [
+      selectRow('主题模式', '浅色界面与壁纸保持一致的玻璃质感。', [['light', '浅色'], ['dark', '深色'], ['system', '跟随系统']], appearance.theme, value => { appearance.theme = value; queueSave('appearance'); }),
+      colorRow('强调色', '用于选中态、进度条与主要按钮。', appearance.accentColor, value => {
+        appearance.accentColor = value;
+        document.documentElement.style.setProperty('--accent', value);
+        queueSave('appearance');
+      }),
+      selectRow('界面语言', '重启后完整生效。', [['zh-CN', '简体中文'], ['en-US', 'English']], appearance.language, value => { appearance.language = value; queueSave('appearance'); }),
+      selectRow('界面布局', '标准布局针对横屏优化。', [['standard', '标准'], ['compact', '紧凑']], appearance.layout, value => { appearance.layout = value; queueSave('appearance'); })
+    ]);
+    addSection('动态效果', [
+      selectRow('动态等级', '控制壁纸模糊过渡与弹层动画的强度。', [['full', '完整'], ['standard', '标准'], ['reduced', '精简']], appearance.motionLevel, value => { appearance.motionLevel = value; queueSave('appearance'); })
+    ]);
+    return fragment;
   }
+
+  if (name === 'apps') {
+    const content = groupValues('content');
+    addSection('内容来源', [
+      selectRow('默认资源来源', '下载模组、整合包与光影时优先查询的站点。', [['modrinth', 'Modrinth'], ['curseforge', 'CurseForge'], ['auto', '自动']], content.defaultSource, value => { content.defaultSource = value; queueSave('content'); }),
+      toggleRow('自动匹配 Fabric 版本', '安装整合包时自动解析 Fabric 加载器。', content.autoFabric, value => { content.autoFabric = value; queueSave('content'); }),
+      toggleRow('自动匹配 Forge 版本', '安装整合包时自动解析 Forge 加载器。', content.autoForge, value => { content.autoForge = value; queueSave('content'); }),
+      toggleRow('自动匹配 OptiFine', '检测到光影需求时提示安装 OptiFine。', content.autoOptifine, value => { content.autoOptifine = value; queueSave('content'); }),
+      selectRow('冲突处理', '模组文件重名时的默认动作。', [['warn', '提示后跳过'], ['replace', '覆盖旧文件'], ['skip', '静默跳过']], content.conflictStrategy, value => { content.conflictStrategy = value; queueSave('content'); }),
+      selectRow('整合包导出格式', '分享整合包时生成的封装格式。', [['mrpack', 'Modrinth (.mrpack)'], ['zip', '压缩包 (.zip)']], content.modpackExportFormat, value => { content.modpackExportFormat = value; queueSave('content'); }),
+      toggleRow('检查资源更新', '启动时检查已安装资源的新版本。', content.updateCheck, value => { content.updateCheck = value; queueSave('content'); })
+    ]);
+    return fragment;
+  }
+
+  if (name === 'accounts') {
+    const account = groupValues('account');
+    addSection('登录凭据', [
+      numberRow('令牌提前刷新', '微软账号令牌到期前多少分钟自动刷新。', account.tokenRefreshLeadMinutes, { min: 5, max: 240, step: 5 }, value => { account.tokenRefreshLeadMinutes = value; queueSave('account'); }),
+      numberRow('验证记录保留', '本地保留的登录验证记录条数。', account.validationHistoryLimit, { min: 1, max: 200, step: 1 }, value => { account.validationHistoryLimit = value; queueSave('account'); })
+    ]);
+    addSection('皮肤', [
+      selectRow('皮肤模型', '决定渲染时使用 Steve 还是 Alex 的手臂宽度。', [['steve', 'Steve（经典）'], ['alex', 'Alex（纤细）']], account.skinModel, value => { account.skinModel = value; queueSave('account'); }),
+      toggleRow('在标题栏显示皮肤', '关闭后标题栏仅显示账号名称。', account.showSkinInTitle, value => { account.showSkinInTitle = value; queueSave('account'); })
+    ]);
+    const manage = document.createElement('div');
+    manage.className = 'settings-card settings-manage';
+    manage.innerHTML = `
+      <div class="settings-row">
+        <div><div class="row-label">账号管理</div><div class="row-desc">添加微软账号、离线账号或认证服务器账号。</div></div>
+        <div class="row-control"><button class="ghost-button" type="button" data-role="manage-accounts">打开账号面板</button></div>
+      </div>`;
+    manage.querySelector('[data-role="manage-accounts"]').addEventListener('click', () => {
+      const chip = document.querySelector('.account-chip');
+      if (chip) openAccountPanel(chip);
+    });
+    fragment.appendChild(manage);
+    return fragment;
+  }
+
+  if (name === 'gaming') {
+    const runtime = groupValues('runtime');
+    addSection('Java 运行时', [
+      textRow('全局 Java 路径', '留空时由启动器自动探测可用的 Java 可执行文件。', runtime.globalJavaPath, value => { runtime.globalJavaPath = value; queueSave('runtime'); }, { wide: true, hint: '/usr/bin/java' }),
+      selectRow('运行时策略', '自动优先使用 Mojang 提供的运行时。', [['auto', '自动'], ['system', '仅系统 Java'], ['custom', '仅自定义路径']], runtime.runtimePolicy, value => { runtime.runtimePolicy = value; queueSave('runtime'); }),
+      textRow('JVM 参数', '每行一个参数，或使用空格分隔。', runtime.jvmArguments, value => { runtime.jvmArguments = value; queueSave('runtime'); }, { wide: true, textarea: true, hint: '-XX:+UseG1GC' })
+    ]);
+    addSection('内存', [
+      numberRow('最小内存', '以 MB 为单位，建议不低于 1024。', runtime.minMemoryMb, { min: 256, max: 131072, step: 256 }, value => { runtime.minMemoryMb = value; queueSave('runtime'); }),
+      numberRow('最大内存', '以 MB 为单位，不能小于最小内存。', runtime.maxMemoryMb, { min: 512, max: 131072, step: 256 }, value => { runtime.maxMemoryMb = value; queueSave('runtime'); })
+    ]);
+    return fragment;
+  }
+
+  if (name === 'network') {
+    const network = groupValues('network');
+    const servers = groupValues('servers');
+    addSection('下载', [
+      selectRow('下载源', '官方源稳定，镜像源在部分网络环境下更快。', [['official', '官方源'], ['mirror', '镜像源']], network.mirror, value => { network.mirror = value; queueSave('network'); }),
+      numberRow('并发下载数', '同时进行的文件下载数量，范围 1–16。', network.concurrency, { min: 1, max: 16, step: 1 }, value => { network.concurrency = value; queueSave('network'); }),
+      toggleRow('校验 SHA1', '下载完成后校验文件完整性。', network.verifySha1, value => { network.verifySha1 = value; queueSave('network'); }),
+      toggleRow('离线缓存', '复用已下载的资源文件。', network.offlineCache, value => { network.offlineCache = value; queueSave('network'); }),
+      toggleRow('P2P 加速', '从其他玩家节点获取资源分片。', network.p2pEnabled, value => { network.p2pEnabled = value; queueSave('network'); }),
+      numberRow('P2P 限速', '以 KB/s 为单位，0 表示不限速。', network.p2pSpeedLimitKbps, { min: 0, max: 102400, step: 64 }, value => { network.p2pSpeedLimitKbps = value; queueSave('network'); })
+    ]);
+    addSection('代理', [
+      selectRow('代理模式', '自定义模式下使用下方填写的代理地址。', [['system', '跟随系统'], ['direct', '直连'], ['custom', '自定义']], network.proxyMode, value => { network.proxyMode = value; queueSave('network'); }),
+      textRow('代理地址', '支持 http 与 socks5 协议。', network.proxyUrl, value => { network.proxyUrl = value; queueSave('network'); }, { wide: true, hint: 'http://127.0.0.1:7890' })
+    ]);
+    addSection('联机', [
+      toggleRow('允许直接连接', '在多人游戏列表中接受直接输入的服务器地址。', servers.directConnect, value => { servers.directConnect = value; queueSave('servers'); }),
+      toggleRow('同步收藏服务器', '把收藏的服务器写入当前实例。', servers.syncFavorites, value => { servers.syncFavorites = value; queueSave('servers'); }),
+      toggleRow('内置服务端', '启动游戏时同时拉起本地服务端，供局域网联机。', servers.builtInServer, value => { servers.builtInServer = value; queueSave('servers'); }),
+      numberRow('内置服务端内存', '以 MB 为单位分配给内置服务端。', servers.builtInServerMemoryMb, { min: 512, max: 32768, step: 256 }, value => { servers.builtInServerMemoryMb = value; queueSave('servers'); }),
+      textRow('认证服务器地址', '用于外置登录的 Yggdrasil API 根地址。', servers.authServerUrl, value => { servers.authServerUrl = value; queueSave('servers'); }, { wide: true, hint: 'https://auth.example.com/api/yggdrasil' })
+    ]);
+    return fragment;
+  }
+
+  if (name === 'update') {
+    const updates = groupValues('updates');
+    const backup = groupValues('backup');
+    addSection('启动器更新', [
+      selectRow('更新通道', '测试通道会提前收到新功能，也可能包含未修复的问题。', [['stable', '稳定版'], ['beta', '测试版']], updates.channel, value => { updates.channel = value; queueSave('updates'); }),
+      selectRow('检查频率', '启动器在后台检查新版本的间隔。', [['always', '每次启动'], ['daily', '每天'], ['weekly', '每周'], ['never', '从不']], updates.checkFrequency, value => { updates.checkFrequency = value; queueSave('updates'); }),
+      toggleRow('自动检查更新', '关闭后仅能手动检测。', updates.autoCheck, value => { updates.autoCheck = value; queueSave('updates'); }),
+      textRow('快捷启动参数', '通过命令行快速启动时附加的参数。', updates.quickLaunchShortcut, value => { updates.quickLaunchShortcut = value; queueSave('updates'); }, { wide: true, hint: '--instance <id>' })
+    ]);
+    addSection('备份', [
+      selectRow('备份周期', '自动备份实例配置与世界存档。', [['off', '关闭'], ['daily', '每天'], ['weekly', '每周'], ['on-exit', '退出时']], backup.cycle, value => { backup.cycle = value; queueSave('backup'); }),
+      numberRow('保留份数', '超出数量后自动清理最旧的备份。', backup.retentionCount, { min: 1, max: 100, step: 1 }, value => { backup.retentionCount = value; queueSave('backup'); }),
+      toggleRow('自动清理', '按保留份数删除旧备份。', backup.cleanup, value => { backup.cleanup = value; queueSave('backup'); }),
+      checkGroupRow('备份内容', BACKUP_ITEMS, Array.isArray(backup.include) ? backup.include : [], values => { backup.include = values; queueSave('backup'); })
+    ]);
+    return fragment;
+  }
+
+  return fragment;
+}
+
+/* ------------------------------ 控件 ------------------------------ */
+
+function row(label, desc) {
+  const node = document.createElement('div');
+  node.className = 'settings-row';
+  node.innerHTML = `<div class="row-text"><div class="row-label">${escapeHtml(label)}</div>${desc ? `<div class="row-desc">${escapeHtml(desc)}</div>` : ''}</div><div class="row-control"></div>`;
+  return node;
+}
+
+function toggleRow(label, desc, checked, onChange) {
+  const node = row(label, desc);
+  const control = node.querySelector('.row-control');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `switch ${checked ? 'is-on' : ''}`;
+  button.setAttribute('role', 'switch');
+  button.setAttribute('aria-checked', String(Boolean(checked)));
+  button.addEventListener('click', () => {
+    const next = !button.classList.contains('is-on');
+    button.classList.toggle('is-on', next);
+    button.setAttribute('aria-checked', String(next));
+    onChange(next);
+  });
+  control.appendChild(button);
+  return node;
+}
+
+function selectRow(label, desc, options, value, onChange) {
+  const node = row(label, desc);
+  const select = document.createElement('select');
+  select.className = 'select-control';
+  for (const [key, text] of options) {
+    const option = document.createElement('option');
+    option.value = key;
+    option.textContent = text;
+    if (key === value) option.selected = true;
+    select.appendChild(option);
+  }
+  select.addEventListener('change', () => onChange(select.value));
+  node.querySelector('.row-control').appendChild(select);
+  return node;
+}
+
+function textRow(label, desc, value, onChange, { wide = false, textarea = false, hint = '' } = {}) {
+  const node = row(label, desc);
+  const control = node.querySelector('.row-control');
+  let input;
+  if (textarea) {
+    input = document.createElement('textarea');
+    input.rows = 2;
+    input.className = `text-control${wide ? ' wide' : ''}`;
+  } else {
+    input = document.createElement('input');
+    input.type = 'text';
+    input.className = `text-control${wide ? ' wide' : ''}`;
+  }
+  input.value = value ?? '';
+  setFieldHint(input, hint);
+  input.addEventListener('input', () => onChange(input.value));
+  control.appendChild(input);
+  return node;
+}
+
+function numberRow(label, desc, value, { min = 0, max = 999999, step = 1 } = {}, onChange) {
+  const node = row(label, desc);
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.className = 'number-control';
+  input.min = String(min);
+  input.max = String(max);
+  input.step = String(step);
+  input.value = value ?? min;
+  input.addEventListener('change', () => {
+    const next = Math.min(max, Math.max(min, Number(input.value) || min));
+    input.value = String(next);
+    onChange(next);
+  });
+  node.querySelector('.row-control').appendChild(input);
+  return node;
+}
+
+function colorRow(label, desc, value, onChange) {
+  const node = row(label, desc);
+  const control = node.querySelector('.row-control');
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.className = 'color-control';
+  input.value = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#48bdfb';
+  const text = document.createElement('span');
+  text.className = 'color-value';
+  text.textContent = input.value.toUpperCase();
+  input.addEventListener('input', () => {
+    text.textContent = input.value.toUpperCase();
+    onChange(input.value);
+  });
+  control.append(input, text);
+  return node;
+}
+
+function checkGroupRow(label, items, selected, onChange) {
+  const node = document.createElement('div');
+  node.className = 'settings-row settings-row-block';
+  node.innerHTML = `<div class="row-text"><div class="row-label">${escapeHtml(label)}</div></div>`;
+  const control = document.createElement('div');
+  control.className = 'check-group';
+  const state = new Set(selected);
+  for (const [key, text] of items) {
+    const labelNode = document.createElement('label');
+    labelNode.className = 'check-chip';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = state.has(key);
+    input.addEventListener('change', () => {
+      if (input.checked) state.add(key);
+      else state.delete(key);
+      onChange([...state]);
+    });
+    const span = document.createElement('span');
+    span.textContent = text;
+    labelNode.append(input, span);
+    control.appendChild(labelNode);
+  }
+  node.appendChild(control);
+  return node;
 }
