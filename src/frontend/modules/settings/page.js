@@ -1,9 +1,9 @@
-import { appState, setState } from '../state.js';
-import { api } from '../api.js';
-import { icon } from '../icons.js';
-import { toast } from '../components/toast.js';
-import { openAccountPanel } from '../components/titleBar.js';
-import { escapeHtml, setFieldHint } from '../ui/sanitize.js';
+import { appState, setState } from '../../state.js';
+import { api } from '../../api.js';
+import { icon } from '../../icons.js';
+import { toast } from '../../components/toast.js';
+import { openAccountPanel } from '../../components/titleBar.js';
+import { escapeHtml, setFieldHint } from '../../ui/sanitize.js';
 
 const GROUPS = [
   { key: 'system', label: '系统', icon: 'window', title: '系统', desc: '启动行为、窗口尺寸与开发者选项。' },
@@ -57,7 +57,7 @@ function queueSave(name) {
   timers.set(name, setTimeout(async () => {
     try {
       const result = await api.updateSettings(name, groupValues(name));
-      appState.settings = result;
+      setState({ settings: result });
       draft = structuredCloneSafe(result);
       setStatus('已保存');
       setTimeout(() => setStatus(''), 1600);
@@ -86,6 +86,13 @@ export function renderSettings(page) {
         <div class="settings-status" aria-live="polite"></div>
       </aside>
       <section class="settings-detail" data-role="detail"></section>
+      <aside class="settings-help">
+        <div class="help-kicker">本组说明</div>
+        <h3 data-role="help-title">系统</h3>
+        <p data-role="help-desc">控制游戏怎么启动、窗口多大，以及给高级用户的调试入口。</p>
+        <div class="help-note"><span>提示</span>更改会立即写入当前配置，不需要重启启动器。</div>
+        <div class="help-foot"><span>Nether Portal Launcher</span><span>0.10.1</span></div>
+      </aside>
     </div>`;
 
   for (const button of page.querySelectorAll('.settings-group')) {
@@ -106,6 +113,10 @@ function paintGroup(page) {
   const meta = GROUPS.find(group => group.key === activeGroup) || GROUPS[0];
   detail.innerHTML = `<h2 class="settings-section-title">${meta.title}</h2><p class="settings-group-desc">${meta.desc}</p>`;
   detail.appendChild(buildGroup(activeGroup, detail));
+  const helpTitle = page.querySelector('[data-role="help-title"]');
+  const helpDesc = page.querySelector('[data-role="help-desc"]');
+  if (helpTitle) helpTitle.textContent = meta.title;
+  if (helpDesc) helpDesc.textContent = meta.desc;
 }
 
 /* ------------------------------ 构建器 ------------------------------ */
@@ -163,8 +174,15 @@ function buildGroup(name, detail) {
         document.documentElement.style.setProperty('--accent', value);
         queueSave('appearance');
       }),
-      selectRow('界面语言', '重启后完整生效。', [['zh-CN', '简体中文'], ['en-US', 'English']], appearance.language, value => { appearance.language = value; queueSave('appearance'); }),
-      selectRow('界面布局', '标准布局针对横屏优化。', [['standard', '标准'], ['compact', '紧凑']], appearance.layout, value => { appearance.layout = value; queueSave('appearance'); })
+      selectRow('界面语言', '重启后完整生效。', [['zh-CN', '简体中文'], ['en-US', 'English']], appearance.language, value => { appearance.language = value; queueSave('appearance'); })
+    ]);
+    addSection('界面风格与布局', [
+      selectRow('界面风格', '当前默认沿用现有玻璃质感；经典旧版可切换到旧式卡片面。', [['current', '当前玻璃'], ['legacy', '经典旧版']], appearance.style, value => { appearance.style = value; queueSave('appearance'); }),
+      selectRow('界面布局', '紧凑降低行距，宽屏拉开卡片与列表留白。', [['compact', '紧凑'], ['standard', '标准'], ['wide', '宽屏']], appearance.layout, value => { appearance.layout = value; queueSave('appearance'); })
+    ]);
+    addSection('背景', [
+      selectRow('背景类型', '纯色与渐变由系统生成，图片使用下方自定义地址。', [['solid', '纯色'], ['gradient', '渐变'], ['image', '自定义图片']], appearance.backgroundKind, value => { appearance.backgroundKind = value; queueSave('appearance'); }),
+      textRow('自定义壁纸地址', '仅在背景类型为自定义图片时生效。', appearance.backgroundImage, value => { appearance.backgroundImage = value; queueSave('appearance'); }, { wide: true, hint: 'https://example.com/wallpaper.jpg' })
     ]);
     addSection('动态效果', [
       selectRow('动态等级', '控制壁纸模糊过渡与弹层动画的强度。', [['full', '完整'], ['standard', '标准'], ['reduced', '精简']], appearance.motionLevel, value => { appearance.motionLevel = value; queueSave('appearance'); })
@@ -396,3 +414,4 @@ function checkGroupRow(label, items, selected, onChange) {
   node.appendChild(control);
   return node;
 }
+export const render = renderSettings;

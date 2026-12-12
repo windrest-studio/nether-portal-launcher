@@ -15,6 +15,10 @@ const CORE = [
   '/assets/icons/navigation/community.svg',
   '/assets/icons/navigation/settings.svg',
   '/assets/icons/actions/search.svg',
+  '/assets/icons/content/grass.png',
+  '/assets/icons/loaders/fabric.png',
+  '/assets/icons/loaders/forge.png',
+  '/assets/icons/loaders/quilt.png',
   '/assets/icons/content/plus.svg',
   '/assets/icons/content/check.svg'
 ];

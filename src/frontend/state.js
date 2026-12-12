@@ -1,5 +1,7 @@
+import { DEFAULT_MODULE_ID } from '../shared/modules.js';
+
 export const appState = {
-  activeTab: 'home',
+  activeTab: DEFAULT_MODULE_ID,
   launchDetail: null,
   downloadDetail: null,
   selectedVersionId: '',

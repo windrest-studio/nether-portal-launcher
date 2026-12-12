@@ -1,9 +1,9 @@
-import { appState, selectedAccount, selectedInstance, setState } from '../state.js';
-import { api } from '../api.js';
-import { icon } from '../icons.js';
-import { modal } from '../components/overlay.js';
-import { toast } from '../components/toast.js';
-import { escapeHtml, formatDate } from '../ui/sanitize.js';
+import { appState, selectedAccount, selectedInstance, setState } from '../../state.js';
+import { api } from '../../api.js';
+import { icon } from '../../icons.js';
+import { modal } from '../../components/overlay.js';
+import { toast } from '../../components/toast.js';
+import { escapeHtml, formatDate } from '../../ui/sanitize.js';
 
 const LOADER_LABELS = { none: '原版', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', optifine: 'OptiFine' };
 
@@ -50,7 +50,7 @@ export function renderManage(page) {
             </div>
           </div>
           <div class="hero-actions">
-            <button class="ghost-button" type="button" data-role="duplicate" ${instance ? '' : 'disabled'}>${icon('package')}复制</button>
+            <button class="ghost-button" type="button" data-role="duplicate" ${instance ? '' : 'disabled'}>${icon('copy')}复制</button>
             <button class="ghost-button" type="button" data-role="rename" ${instance ? '' : 'disabled'}>${icon('keyboard')}重命名</button>
             <button class="ghost-button danger" type="button" data-role="delete" ${instance ? '' : 'disabled'}>${icon('trash')}移除</button>
           </div>
@@ -85,10 +85,29 @@ export function renderManage(page) {
             <h3>实例操作</h3>
             <div class="manage-action-list">
               <button class="ghost-button" type="button" data-role="launch">${icon('play')}启动此实例</button>
-              <button class="ghost-button" type="button" data-role="duplicate">${icon('package')}复制实例</button>
+              <button class="ghost-button" type="button" data-role="duplicate">${icon('copy')}复制实例</button>
               <button class="ghost-button danger" type="button" data-role="delete">${icon('trash')}移除实例</button>
             </div>
           </article>
+
+        <section class="manage-content glass-card">
+          <header class="manage-content-head">
+            <div><h3>实例内容</h3><p>模组、资源包与存档都随实例保存在同一个目录。</p></div>
+            <div class="content-tabs" role="tablist" aria-label="实例内容分类">
+              <button class="content-tab is-active" type="button" data-content="mods">模组 <span>${health.total}</span></button>
+              <button class="content-tab" type="button" data-content="packs">资源包 <span>0</span></button>
+              <button class="content-tab" type="button" data-content="saves">存档 <span>0</span></button>
+              <button class="content-tab" type="button" data-content="logs">日志</button>
+            </div>
+          </header>
+          <div class="manage-content-body" data-role="content-body">
+            <div class="content-empty">
+              <span class="empty-glyph">${icon('mod')}</span>
+              <div><strong>还没有安装模组</strong><p>从下载页挑选 Fabric 模组，安装后会在这里显示版本与依赖状态。</p></div>
+              <button class="ghost-button" type="button" data-role="to-download">去下载模组</button>
+            </div>
+          </div>
+        </section>
         </div>` : `
         <div class="manage-empty glass-card">
           <div class="empty-title">还没有游戏实例</div>
@@ -133,6 +152,24 @@ export function renderManage(page) {
     button.addEventListener('click', () => {
       if (!instance) return;
       setState({ activeTab: 'home', selectedVersionId: instance.versionId });
+    });
+  }
+  for (const button of page.querySelectorAll('[data-role="to-download"]')) {
+    button.addEventListener('click', () => setState({ activeTab: 'download' }));
+  }
+  for (const tab of page.querySelectorAll('.content-tab')) {
+    tab.addEventListener('click', () => {
+      for (const item of page.querySelectorAll('.content-tab')) item.classList.toggle('is-active', item === tab);
+      const body = page.querySelector('[data-role="content-body"]');
+      if (!body) return;
+      if (tab.dataset.content === 'logs') {
+        body.innerHTML = '<div class="content-empty is-log">[等待启动] 启动一次游戏后，这里会出现最近的运行日志。</div>';
+        return;
+      }
+      const labels = { mods: '还没有安装模组', packs: '还没有添加资源包', saves: '还没有存档' };
+      const descs = { mods: '从下载页挑选 Fabric 模组，安装后会在这里显示版本与依赖状态。', packs: '资源包会改变游戏内材质，不影响实例版本。', saves: '创建世界后，存档会自动归档到这个实例。' };
+      body.innerHTML = `<div class="content-empty"><span class="empty-glyph">${icon('mod')}</span><div><strong>${labels[tab.dataset.content]}</strong><p>${descs[tab.dataset.content]}</p></div><button class="ghost-button" type="button" data-role="to-download">去添加</button></div>`;
+      body.querySelector('[data-role="to-download"]')?.addEventListener('click', () => setState({ activeTab: 'download' }));
     });
   }
 }
@@ -241,3 +278,6 @@ function openDelete(instance, page) {
     });
   });
 }
+
+export const onEnter = loadManagement;
+export const render = renderManage;

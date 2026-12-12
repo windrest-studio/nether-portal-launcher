@@ -4,14 +4,7 @@ import { icon } from '../icons.js';
 import { popover } from './overlay.js';
 import { toast } from './toast.js';
 import { paintSkinHead } from '../ui/skinHead.js';
-
-const NAV = [
-  { tab: 'home', label: '首页' },
-  { tab: 'download', label: '下载' },
-  { tab: 'manage', label: '管理' },
-  { tab: 'community', label: '社区' },
-  { tab: 'settings', label: '设置' }
-];
+import { createNavigationMarkup } from './navigationMarkup.js';
 
 export function bodySkinUrl(account) {
   if (account?.type === 'microsoft' && account.uuid) return `https://crafatar.com/renders/body/${account.uuid}?overlay&scale=6`;
@@ -37,7 +30,8 @@ function paintAccount(chip, account) {
   chip.title = account ? `${account.name} · ${loginLabel(account)}` : '选择账号';
 }
 
-export function renderTitleBar(container, navigate) {
+export function renderTitleBar(container, navigate, options = {}) {
+  const navItems = Array.isArray(options.navItems) ? options.navItems : [];
   container.innerHTML = `
     <button class="account-chip" type="button" data-role="account" aria-haspopup="menu" aria-label="当前账号">
       <span class="skin-head" data-role="skin-head"></span>
@@ -46,15 +40,12 @@ export function renderTitleBar(container, navigate) {
         <span class="account-sub" hidden></span>
       </span>
     </button>
-    <nav class="nav-capsule" aria-label="主导航">
-      ${NAV.map(item => `
-        <button class="nav-item" type="button" data-tab="${item.tab}" aria-label="${item.label}" aria-current="false">
-          <span class="nav-icon" style="--icon:url('/assets/icons/${item.tab}.svg')"></span>
-        </button>`).join('')}
+    <nav class="nav-capsule" aria-label="主导航" ${navItems.length ? '' : 'hidden'}>
+      ${createNavigationMarkup(navItems, { activeId: appState.activeTab })}
     </nav>
     <button class="software-info" type="button" data-role="software" aria-label="软件信息与更新检查">
       <span class="software-name"><span data-role="app-name">Nether Portal Launcher</span><span class="update-flag" data-role="update-flag" hidden>（有新版本）</span></span>
-      <span class="software-version" data-role="app-version">0.10.0</span>
+      <span class="software-version" data-role="app-version">0.10.1</span>
     </button>`;
 
   const chip = container.querySelector('[data-role="account"]');
@@ -85,7 +76,7 @@ export function updateTitleBar(container) {
   const nameNode = container.querySelector('[data-role="app-name"]');
   const versionNode = container.querySelector('[data-role="app-version"]');
   if (nameNode) nameNode.textContent = appState.settings?.config?.app?.name || 'Nether Portal Launcher';
-  if (versionNode) versionNode.textContent = appState.settings?.config?.app?.version || '0.10.0';
+  if (versionNode) versionNode.textContent = appState.settings?.config?.app?.version || '0.10.1';
   const flag = container.querySelector('[data-role="update-flag"]');
   if (flag) flag.hidden = !appState.updateInfo?.hasUpdate;
 }

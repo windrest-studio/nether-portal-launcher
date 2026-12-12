@@ -1,9 +1,9 @@
-import { api } from '../api.js';
-import { appState, selectedAccount, setState } from '../state.js';
-import { icon } from '../icons.js';
-import { popover } from '../components/overlay.js';
-import { toast } from '../components/toast.js';
-import { escapeHtml, setFieldHint } from '../ui/sanitize.js';
+import { api } from '../../api.js';
+import { appState, selectedAccount, setState } from '../../state.js';
+import { icon } from '../../icons.js';
+import { popover } from '../../components/overlay.js';
+import { toast } from '../../components/toast.js';
+import { escapeHtml, setFieldHint } from '../../ui/sanitize.js';
 
 const TABS = [
   ['recommended', '推荐'],
@@ -357,3 +357,6 @@ function readAsDataURL(file) {
     reader.readAsDataURL(file);
   });
 }
+
+export const onEnter = loadFeed;
+export const render = renderCommunity;

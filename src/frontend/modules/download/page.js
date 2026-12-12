@@ -1,9 +1,9 @@
-import { api } from '../api.js';
-import { appState, selectedInstance, setState } from '../state.js';
-import { icon } from '../icons.js';
-import { popover } from '../components/overlay.js';
-import { toast } from '../components/toast.js';
-import { escapeHtml, setFieldHint } from '../ui/sanitize.js';
+import { api } from '../../api.js';
+import { appState, selectedInstance, setState } from '../../state.js';
+import { icon, loaderLogoUrl } from '../../icons.js';
+import { popover } from '../../components/overlay.js';
+import { toast } from '../../components/toast.js';
+import { escapeHtml, setFieldHint } from '../../ui/sanitize.js';
 
 const CATEGORIES = [
   ['game', '游戏'],
@@ -165,7 +165,11 @@ function paintGames(body) {
         <span class="game-date">${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日</span>
       </div>
       <div class="loader-group">
-        ${LOADERS.map(([key, label]) => `<button class="loader-pill ${key === 'none' ? 'is-selected' : ''}" type="button" data-loader="${key}">${label}</button>`).join('')}
+        ${LOADERS.map(([key, label]) => {
+          const logo = loaderLogoUrl(key);
+          const logoHtml = logo ? `<img class="loader-logo" src="${logo}" alt="">` : '';
+          return `<button class="loader-pill ${key === 'none' ? 'is-selected' : ''}" type="button" data-loader="${key}">${logoHtml}<span>${label}</span></button>`;
+        }).join('')}
       </div>
       <button class="download-pill ${installed ? 'is-installed' : ''}" type="button" data-role="download">
         <span class="progress-fill"></span>
@@ -175,6 +179,10 @@ function paintGames(body) {
     wireGameCard(card, version);
   }
   body.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'download-table-head';
+  head.innerHTML = '<span>游戏版本</span><span>加载器</span><span>操作</span>';
+  body.appendChild(head);
   body.appendChild(list);
   for (const card of [...list.children].slice(0, 4)) {
     const versionId = card.dataset.version;
@@ -400,7 +408,7 @@ export async function loadResources() {
     for (const resource of resources) {
       const card = document.createElement('article');
       card.className = 'resource-card';
-      const iconUrl = resource.iconUrl || '/assets/logo.svg';
+      const iconUrl = resource.iconUrl || '/assets/icons/content/grass.png';
       card.innerHTML = `
         <div class="resource-head">
           <img class="resource-icon" src="${escapeHtml(iconUrl)}" alt="">
@@ -419,7 +427,7 @@ export async function loadResources() {
         </div>`;
       const iconImage = card.querySelector('.resource-icon');
       iconImage.addEventListener('error', () => {
-        iconImage.src = '/assets/logo.svg';
+        iconImage.src = '/assets/icons/content/grass.png';
       });
       grid.appendChild(card);
       wireResourceCard(card, resource);
@@ -479,3 +487,6 @@ function formatDownloads(value) {
   if (number >= 1000) return `${(number / 1000).toFixed(1)}K 次下载`;
   return `${number} 次下载`;
 }
+
+export const onEnter = loadResources;
+export const render = renderDownload;

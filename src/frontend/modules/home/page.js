@@ -1,11 +1,11 @@
-import { icon } from '../icons.js';
-import { appState, selectedAccount, selectedInstance, setState } from '../state.js';
-import { popover, modal } from '../components/overlay.js';
-import { toast } from '../components/toast.js';
-import { api } from '../api.js';
-import { escapeHtml } from '../ui/sanitize.js';
-import { showLaunchDetails } from '../components/taskDetails.js';
-import { bodySkinUrl } from '../components/titleBar.js';
+import { icon } from '../../icons.js';
+import { appState, selectedAccount, selectedInstance, setState } from '../../state.js';
+import { popover, modal } from '../../components/overlay.js';
+import { toast } from '../../components/toast.js';
+import { api } from '../../api.js';
+import { escapeHtml } from '../../ui/sanitize.js';
+import { showLaunchDetails } from '../../components/taskDetails.js';
+import { bodySkinUrl } from '../../components/titleBar.js';
 
 const STORAGE_KEY = 'npl.home.widget.v2';
 const LOADER_LABELS = { none: '原版', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', optifine: 'OptiFine' };
@@ -81,7 +81,6 @@ export function renderHome(page) {
       <section class="player-skin" aria-label="当前玩家皮肤">
         <img class="skin-body" src="${escapeHtml(bodySkinUrl(account))}" alt="">
       </section>
-      <div class="home-depth" aria-hidden="true"></div>
       <button class="launch-button ${ready ? '' : 'is-empty'}" type="button" data-role="launch">
         <span class="launch-title">启动游戏</span>
         <span class="launch-version">${escapeHtml(version ? version.name : '请选择版本')}</span>
@@ -133,31 +132,8 @@ export function renderHome(page) {
 
   page.querySelector('[data-role="add-widget"]').addEventListener('click', event => showWidgetPicker(event.currentTarget));
   setupClock(page.querySelector('[data-role="widget"]'));
-  setupParallax(page);
 }
 
-function setupParallax(page) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!window.matchMedia('(pointer: fine)').matches) return;
-  let frame = 0;
-  const paint = (x, y) => {
-    page.style.setProperty('--px', x.toFixed(3));
-    page.style.setProperty('--py', y.toFixed(3));
-  };
-  page.addEventListener('pointermove', event => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      const box = page.getBoundingClientRect();
-      paint(((event.clientX - box.left) / box.width - 0.5) * 2, ((event.clientY - box.top) / box.height - 0.5) * 2);
-    });
-  });
-  page.addEventListener('pointerleave', () => {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    paint(0, 0);
-  });
-}
 
 function showVersions(anchor) {
   popover(anchor, (box, close) => {
@@ -180,7 +156,7 @@ function showVersions(anchor) {
       row.type = 'button';
       row.className = `version-item ${selected ? 'is-selected' : ''}`;
       row.innerHTML = `
-        <span class="version-icon">${icon('package')}</span>
+        <span class="version-icon">${icon('grass')}</span>
         <span class="version-meta">
           <span class="version-name">${escapeHtml(entry.name)}</span>
           <span class="version-loader">${escapeHtml(LOADER_LABELS[entry.loader] || entry.loader || '原版')}</span>
@@ -471,3 +447,4 @@ function showWidgetPicker(anchor) {
     box.append(title, option);
   }, { placement: 'top-end' });
 }
+export const render = renderHome;
