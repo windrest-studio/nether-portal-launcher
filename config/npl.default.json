@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Nether Portal Launcher",
-    "version": "0.10.1",
+    "version": "0.10.2",
     "host": "127.0.0.1",
     "port": 34317,
     "updateManifestUrl": "",
@@ -28,7 +28,7 @@
     "downloadConcurrency": 4,
     "requestTimeoutMs": 45000,
     "retryCount": 3,
-    "userAgent": "NetherPortalLauncher/0.10.1"
+    "userAgent": "NetherPortalLauncher/0.10.2"
   },
   "content": {
     "modrinthApiBaseUrl": "https://api.modrinth.com/v2",
