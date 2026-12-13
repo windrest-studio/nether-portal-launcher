@@ -1,0 +1,11 @@
+# 官方版特有模块，不进入公开仓库
+src/frontend/modules/community/
+src/backend/community/
+
+# 私有执行引擎
+engine/
+
+# 本地运行数据与构建产物
+.runtime/
+.dist/
+node_modules/
