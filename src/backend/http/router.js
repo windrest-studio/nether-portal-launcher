@@ -19,6 +19,7 @@ export class Router {
     this.config = config;
     this.routes = new Map();
     this.publicRoot = resolve(join(process.cwd(), 'src', 'frontend'));
+    this.sharedRoot = resolve(join(process.cwd(), 'src', 'shared'));
   }
 
   register(method, path, handler) {
@@ -41,7 +42,13 @@ export class Router {
         sendJson(res, result?.status || 200, result?.body ?? result ?? {});
         return;
       }
-      await serveStatic(req, res, this.publicRoot, this.config.security.contentSecurityPolicy);
+      if (url.pathname.startsWith('/api/')) {
+        sendJson(res, 404, { error: 'API endpoint not found' });
+        return;
+      }
+      await serveStatic(req, res, this.publicRoot, this.config.security.contentSecurityPolicy, {
+        '/shared': this.sharedRoot
+      });
     } catch (error) {
       sendJson(res, 500, { error: error.message });
     }

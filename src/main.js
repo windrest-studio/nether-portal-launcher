@@ -6,7 +6,6 @@ import { DownloadQueue } from './backend/downloads/downloadQueue.js';
 import { VersionService } from './backend/minecraft/versionService.js';
 import { LauncherService } from './backend/minecraft/launcher.js';
 import { ContentService } from './backend/content/contentService.js';
-import { CommunityStore } from './backend/community/communityStore.js';
 import { UpdateService } from './backend/updates/updateService.js';
 import { SettingsStore } from './backend/settings/settingsStore.js';
 import { InstanceStore } from './backend/instances/instanceStore.js';
@@ -15,6 +14,18 @@ import { ServerStore } from './backend/servers/serverStore.js';
 import { DiagnosticService } from './backend/diagnostics/diagnosticService.js';
 import { Router } from './backend/http/router.js';
 import { registerApi } from './backend/http/apiHandlers.js';
+
+async function loadOptionalService(specifier, exportName) {
+  try {
+    const namespace = await import(specifier);
+    const Service = namespace[exportName];
+    if (typeof Service !== 'function') return null;
+    return new Service();
+  } catch (error) {
+    if (error?.code === 'ERR_MODULE_NOT_FOUND') return null;
+    throw error;
+  }
+}
 
 export async function start() {
   const config = await loadConfig();
@@ -25,8 +36,8 @@ export async function start() {
   const launcherService = new LauncherService(config, versionService, accountStore);
   const contentService = new ContentService(config, downloadQueue);
   await contentService.index.load();
-  const communityStore = new CommunityStore();
-  await communityStore.load();
+  const communityStore = await loadOptionalService('./backend/community/communityStore.js', 'CommunityStore');
+  if (communityStore) await communityStore.load();
   const updateService = new UpdateService(config);
   const settingsStore = new SettingsStore();
   await settingsStore.load();

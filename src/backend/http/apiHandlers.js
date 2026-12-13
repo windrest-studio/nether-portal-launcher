@@ -74,13 +74,17 @@ export function registerApi(router, services) {
     if (body.action === 'cancel') return { body: downloadQueue.cancel(body.id) };
     throw new Error('Unsupported download action');
   });
-  router.register('GET', ROUTES.community, async ({ url }) => ({ body: communityStore.list({ filter: url.searchParams.get('filter') || 'recommended', sort: url.searchParams.get('sort') || 'latest' }) }));
-  router.register('POST', ROUTES.community, async ({ body }) => {
-    if (body.action === 'create') return { body: await communityStore.create(body) };
-    if (body.action === 'like') return { body: await communityStore.like(body.id) };
-    if (body.action === 'comment') return { body: await communityStore.comment(body.id, body) };
-    throw new Error('Unsupported community action');
-  });
+  if (communityStore) {
+    router.register('GET', ROUTES.community, async ({ url }) => ({
+      body: communityStore.list({ filter: url.searchParams.get('filter') || 'recommended', sort: url.searchParams.get('sort') || 'latest' })
+    }));
+    router.register('POST', ROUTES.community, async ({ body }) => {
+      if (body.action === 'create') return { body: await communityStore.create(body) };
+      if (body.action === 'like') return { body: await communityStore.like(body.id) };
+      if (body.action === 'comment') return { body: await communityStore.comment(body.id, body) };
+      throw new Error('Unsupported community action');
+    });
+  }
 
   router.register('GET', ROUTES.instances, async () => {
     const state = instanceStore.list();

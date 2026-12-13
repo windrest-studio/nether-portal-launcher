@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   runtime: { globalJavaPath: '', perVersionJavaPath: {}, minMemoryMb: 1024, maxMemoryMb: 4096, jvmArguments: '', runtimePolicy: 'auto' },
   launch: { versionIsolation: true, instanceIsolation: true, preLaunchCommand: '', postLaunchCommand: '', keepLauncherVisible: true, offlineMode: false, gameArguments: '', previewImagePolicy: 'instance' },
   window: { width: 1280, height: 720, fullscreen: false, unlockFps: false, disableVsync: false, gpuPreference: 'system', behaviorAfterLaunch: 'keep' },
-  appearance: { theme: 'light', accentColor: '#48BDFB', language: 'zh-CN', layout: 'standard', backgroundKind: 'gradient', backgroundImage: '', motionLevel: 'standard' },
+  appearance: { theme: 'light', accentColor: '#48BDFB', language: 'zh-CN', style: 'current', layout: 'standard', backgroundKind: 'gradient', backgroundImage: '', motionLevel: 'standard' },
   network: { mirror: 'official', proxyMode: 'system', proxyUrl: '', concurrency: 4, verifySha1: true, offlineCache: true, p2pEnabled: false, p2pSpeedLimitKbps: 0 },
   content: { defaultSource: 'modrinth', autoForge: false, autoFabric: false, autoOptifine: false, conflictStrategy: 'warn', modpackExportFormat: 'mrpack', updateCheck: true },
   backup: { cycle: 'off', retentionCount: 10, include: ['worlds', 'options', 'config', 'mods', 'screenshots', 'resourcepacks', 'shaderpacks'], cleanup: true },
@@ -30,8 +30,21 @@ function deepMerge(base, override) {
   return result;
 }
 
+function pickOption(value, options, fallback) {
+  return options.includes(value) ? value : fallback;
+}
+
 function normalizeGroup(group, values) {
   const next = { ...values };
+  if (group === 'appearance') {
+    next.theme = pickOption(next.theme, ['light', 'dark', 'system'], 'light');
+    next.style = pickOption(next.style, ['current', 'legacy'], 'current');
+    next.layout = pickOption(next.layout, ['compact', 'standard', 'wide'], 'standard');
+    next.backgroundKind = pickOption(next.backgroundKind, ['solid', 'gradient', 'image'], 'gradient');
+    next.motionLevel = pickOption(next.motionLevel, ['full', 'standard', 'reduced'], 'standard');
+    next.language = pickOption(next.language, ['zh-CN', 'en-US'], 'zh-CN');
+    if (next.backgroundKind !== 'image') next.backgroundImage = '';
+  }
   if (group === 'runtime') {
     next.minMemoryMb = optionalNumber(next.minMemoryMb, 1024, { min: 256, max: 131072 });
     next.maxMemoryMb = Math.max(next.minMemoryMb, optionalNumber(next.maxMemoryMb, 4096, { min: 512, max: 131072 }));
@@ -92,6 +105,7 @@ export class SettingsStore {
     return {
       theme: appearance.theme,
       accentColor: appearance.accentColor,
+      style: appearance.style,
       layout: appearance.layout,
       backgroundKind: appearance.backgroundKind,
       backgroundImage: appearance.backgroundImage,

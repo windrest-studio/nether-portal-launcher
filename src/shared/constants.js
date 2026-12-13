@@ -1,5 +1,7 @@
+import { MODULE_IDS } from './modules.js';
+
 export const PROJECT_NAME = 'Nether Portal Launcher';
-export const PROJECT_VERSION = '0.10.4';
+export const PROJECT_VERSION = '0.10.5';
 export const STATE_FILE = 'state.json';
 export const ACCOUNTS_FILE = 'accounts.vault.json';
 export const COMMUNITY_FILE = 'community.json';
@@ -38,7 +40,7 @@ export const ROUTES = Object.freeze({
   environment: '/api/environment',
   interfaceProfile: '/api/interface/profile'
 });
-export const NAV_ITEMS = Object.freeze(['home', 'download', 'manage', 'community', 'settings']);
+export const NAV_ITEMS = MODULE_IDS;
 export const DOWNLOAD_CATEGORIES = Object.freeze(['game', 'mods', 'modpacks', 'shaders', 'controls']);
 export const SETTINGS_GROUPS = Object.freeze([
   'general',

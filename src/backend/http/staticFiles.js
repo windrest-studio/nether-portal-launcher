@@ -26,12 +26,15 @@ function securityHeaders(csp) {
   };
 }
 
-export async function serveStatic(req, res, publicRoot, csp) {
+export async function serveStatic(req, res, publicRoot, csp, aliases = {}) {
   const url = new URL(req.url, 'http://localhost');
   let pathname = decodeURIComponent(url.pathname);
   if (pathname === '/') pathname = '/index.html';
-  const requested = resolve(publicRoot, `.${pathname}`);
-  if (!requested.startsWith(publicRoot)) {
+  const alias = Object.entries(aliases).find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const root = alias ? alias[1] : publicRoot;
+  const relativePath = alias ? `.${pathname.slice(alias[0].length)}` : `.${pathname}`;
+  const requested = resolve(root, relativePath);
+  if (!requested.startsWith(root)) {
     res.writeHead(403, securityHeaders(csp));
     res.end('Forbidden');
     return true;
@@ -49,6 +52,11 @@ export async function serveStatic(req, res, publicRoot, csp) {
     createReadStream(requested).pipe(res);
     return true;
   } catch {
+    if (alias) {
+      res.writeHead(404, securityHeaders(csp));
+      res.end('Not found');
+      return true;
+    }
     const fallback = join(publicRoot, 'index.html');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...securityHeaders(csp) });
     createReadStream(fallback).pipe(res);
