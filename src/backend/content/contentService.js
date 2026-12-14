@@ -33,7 +33,7 @@ export class ContentService {
     this.config = config;
     this.downloadQueue = downloadQueue;
     this.index = new ContentIndex();
-    this.index.load().catch(() => {});
+    this.index.load().catch(error => console.warn('content index load failed', error.message));
   }
 
   async searchResources({ category = 'mods', query = '', sort = 'latest', version = '', loader = '', source = 'auto' }) {

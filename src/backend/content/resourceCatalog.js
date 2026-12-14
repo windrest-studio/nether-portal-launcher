@@ -104,7 +104,7 @@ export class ContentIndex {
     if (!target) throw new Error('Installed resource not found');
     this.state.installed = before.filter(item => !(item.id === target.id && item.path === target.path));
     await writeJsonFile(this.path, this.state);
-    await rm(target.path, { force: true }).catch(() => {});
+    await rm(target.path, { force: true }).catch(error => console.warn('resource file removal failed', error.message));
     return { removed: true, resource: target };
   }
 

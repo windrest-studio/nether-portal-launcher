@@ -139,7 +139,7 @@ export class DownloadQueue {
       if (job.sha1) {
         const actual = await sha1File(temp);
         if (actual.toLowerCase() !== job.sha1.toLowerCase()) {
-          await unlink(temp).catch(() => {});
+          await unlink(temp).catch(error => console.warn('temp file cleanup failed', error.message));
           throw new Error(`SHA1 mismatch for ${job.name}`);
         }
       }
