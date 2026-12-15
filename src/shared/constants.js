@@ -1,7 +1,7 @@
 import { MODULE_IDS } from './modules.js';
 
 export const PROJECT_NAME = 'Nether Portal Launcher';
-export const PROJECT_VERSION = '0.10.6';
+export const PROJECT_VERSION = '0.10.7';
 export const STATE_FILE = 'state.json';
 export const ACCOUNTS_FILE = 'accounts.vault.json';
 export const COMMUNITY_FILE = 'community.json';
