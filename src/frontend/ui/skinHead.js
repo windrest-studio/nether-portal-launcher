@@ -69,6 +69,12 @@ function setHead(node, src) {
   node.classList.remove('is-loading');
 }
 
+export function skinTextureUrl(account) {
+  if (account?.skin) return account.skin;
+  if (account?.type === 'microsoft' && account.uuid) return `https://crafatar.com/skins/${account.uuid}`;
+  return DEFAULT_SKIN;
+}
+
 export function headSource(account) {
   if (account?.skin) return { kind: 'texture', url: account.skin };
   if (account?.type === 'microsoft' && account.uuid) {

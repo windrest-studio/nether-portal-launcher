@@ -5,12 +5,14 @@ import { toast } from '../../components/toast.js';
 import { api } from '../../api.js';
 import { escapeHtml } from '../../ui/sanitize.js';
 import { showLaunchDetails } from '../../components/taskDetails.js';
-import { bodySkinUrl } from '../../components/titleBar.js';
+import { skinTextureUrl } from '../../ui/skinHead.js';
+import { createSkinViewer } from '../../ui/skinViewer.js';
 
 const STORAGE_KEY = 'npl.home.widget.v2';
 const LOADER_LABELS = { none: '原版', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', optifine: 'OptiFine' };
 
 let clockCleanup = null;
+let skinCleanup = null;
 let widgetState = loadWidgetState();
 
 function loadWidgetState() {
@@ -72,6 +74,7 @@ function versionEntries() {
 }
 
 export function renderHome(page) {
+  if (skinCleanup) skinCleanup();
   const account = selectedAccount();
   const version = currentVersion();
   const ready = Boolean(version && account);
@@ -79,7 +82,7 @@ export function renderHome(page) {
   page.innerHTML = `
     <div class="home-page">
       <section class="player-skin" aria-label="当前玩家皮肤">
-        <img class="skin-body" src="${escapeHtml(bodySkinUrl(account))}" alt="">
+        <canvas class="skin-canvas" data-role="skin-canvas" aria-label="3D 玩家皮肤，拖动可旋转"></canvas>
       </section>
       <button class="launch-button ${ready ? '' : 'is-empty'}" type="button" data-role="launch">
         <span class="launch-title">启动游戏</span>
@@ -92,10 +95,32 @@ export function renderHome(page) {
       <button class="home-fab" type="button" data-role="add-widget" aria-label="添加组件">${icon('plus')}</button>
     </div>`;
 
-  const skinImage = page.querySelector('.skin-body');
-  skinImage.addEventListener('error', () => {
-    skinImage.src = '/assets/skins/steve-body.png';
-  });
+  const skinCanvas = page.querySelector('[data-role="skin-canvas"]');
+  const settings = appState.settings?.user || appState.settings || {};
+  try {
+    const viewer = createSkinViewer(skinCanvas, {
+      textureUrl: skinTextureUrl(account),
+      model: account?.model || settings.account?.skinModel || 'steve',
+      onError: message => {
+        if (skinCanvas.isConnected) {
+          const note = document.createElement('p');
+          note.className = 'skin-unavailable';
+          note.textContent = message;
+          skinCanvas.replaceWith(note);
+        }
+        if (skinCleanup) skinCleanup();
+      }
+    });
+    skinCleanup = () => {
+      viewer.dispose();
+      skinCleanup = null;
+    };
+  } catch (error) {
+    const note = document.createElement('p');
+    note.className = 'skin-unavailable';
+    note.textContent = error.message;
+    skinCanvas.replaceWith(note);
+  }
 
   const launch = page.querySelector('[data-role="launch"]');
   let pressTimer = 0;

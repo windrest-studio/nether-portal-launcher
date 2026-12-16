@@ -6,11 +6,6 @@ import { toast } from './toast.js';
 import { paintSkinHead } from '../ui/skinHead.js';
 import { createNavigationMarkup } from './navigationMarkup.js';
 
-export function bodySkinUrl(account) {
-  if (account?.type === 'microsoft' && account.uuid) return `https://crafatar.com/renders/body/${account.uuid}?overlay&scale=6`;
-  return '/assets/skins/steve-body.png';
-}
-
 function loginLabel(account) {
   if (!account) return '';
   if (account.loginMethodLabel) return account.loginMethodLabel;
@@ -45,7 +40,7 @@ export function renderTitleBar(container, navigate, options = {}) {
     </nav>
     <button class="software-info" type="button" data-role="software" aria-label="软件信息与更新检查">
       <span class="software-name"><span data-role="app-name">Nether Portal Launcher</span><span class="update-flag" data-role="update-flag" hidden>（有新版本）</span></span>
-      <span class="software-version" data-role="app-version">0.10.8</span>
+      <span class="software-version" data-role="app-version">0.11.0</span>
     </button>`;
 
   const chip = container.querySelector('[data-role="account"]');
@@ -76,7 +71,7 @@ export function updateTitleBar(container) {
   const nameNode = container.querySelector('[data-role="app-name"]');
   const versionNode = container.querySelector('[data-role="app-version"]');
   if (nameNode) nameNode.textContent = appState.settings?.config?.app?.name || 'Nether Portal Launcher';
-  if (versionNode) versionNode.textContent = appState.settings?.config?.app?.version || '0.10.8';
+  if (versionNode) versionNode.textContent = appState.settings?.config?.app?.version || '0.11.0';
   const flag = container.querySelector('[data-role="update-flag"]');
   if (flag) flag.hidden = !appState.updateInfo?.hasUpdate;
 }

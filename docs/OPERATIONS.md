@@ -20,7 +20,7 @@ curl -s http://127.0.0.1:34317/api/health
 {
   "ok": true,
   "name": "Nether Portal Launcher",
-  "version": "0.10.8",
+  "version": "0.11.0",
   "time": "2026-12-15T13:20:00.000Z"
 }
 ```

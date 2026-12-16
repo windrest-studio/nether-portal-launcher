@@ -43,7 +43,7 @@ flowchart LR
 | `src/backend/http` | Host 校验、API 路由注册、JSON 响应与静态文件服务 |
 | `src/frontend/core` | 模块注册表、生成式加载表、路由、导航状态、布局推导与引擎加载契约 |
 | `src/frontend/modules` | 五个页面模块，每个模块自带 `manifest.js` 与 `page.js` |
-| `src/frontend/components`、`ui` | 标题栏、遮罩、提示、任务窗口、焦点管理、瀑布流、响应式配置与 HTML 净化 |
+| `src/frontend/components`、`ui` | 标题栏、遮罩、提示、任务窗口、焦点管理、瀑布流、响应式配置与 HTML 净化；`ui/skinViewer.js` 与 `ui/skinMesh.js` 负责首页皮肤的 WebGL 渲染与盒体展开 |
 | `src/shared` | 项目常量、API 路由表、设置分组与生成后的模块编号 |
 | `config/` | 默认配置 `npl.default.json` 与本地覆盖 `npl.local.json` |
 | `scripts/` | 模块生成、架构检查、发布过滤、打包、冒烟测试与文案校验 |
