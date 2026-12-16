@@ -91,7 +91,7 @@ export function renderSettings(page) {
         <h3 data-role="help-title">系统</h3>
         <p data-role="help-desc">控制游戏怎么启动、窗口多大，以及给高级用户的调试入口。</p>
         <div class="help-note"><span>提示</span>更改会立即写入当前配置，不需要重启启动器。</div>
-        <div class="help-foot"><span>Nether Portal Launcher</span><span>0.10.7</span></div>
+        <div class="help-foot"><span>Nether Portal Launcher</span><span>0.10.8</span></div>
       </aside>
     </div>`;
 

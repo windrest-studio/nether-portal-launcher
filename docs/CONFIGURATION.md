@@ -20,7 +20,7 @@ flowchart LR
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |
 | `app.name` | `Nether Portal Launcher` | 标题栏与接口返回的应用名称 |
-| `app.version` | `0.10.7` | 当前版本号 |
+| `app.version` | `0.10.8` | 当前版本号 |
 | `app.host` | `127.0.0.1` | 本地服务监听地址，默认只监听本机 |
 | `app.port` | `34317` | 本地服务端口 |
 | `app.updateManifestUrl` | 空串 | 更新清单地址，留空时跳过远程检查 |
