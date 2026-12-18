@@ -40,7 +40,11 @@ const assetIcons = Object.freeze({
   heart: 'content/heart.svg',
   comment: 'content/comment.svg',
   logo: 'brand/brand.svg',
-  grass: 'content/grass.png'
+  // 版本与实例方块
+  grass: 'blocks/grass.png',
+  dirt: 'blocks/dirt.png',
+  commandBlock: 'blocks/command-block.png',
+  cobblestone: 'blocks/cobblestone.png'
 });
 
 // 本地素材未覆盖时的定义库兜底（线稿路径，随 currentColor 着色）。

@@ -4,16 +4,7 @@ import { icon } from '../../icons.js';
 import { toast } from '../../components/toast.js';
 import { openAccountPanel } from '../../components/titleBar.js';
 import { escapeHtml, setFieldHint } from '../../ui/sanitize.js';
-
-const GROUPS = [
-  { key: 'system', label: '系统', icon: 'window', title: '系统', desc: '启动行为、窗口尺寸与开发者选项。' },
-  { key: 'personal', label: '个性化', icon: 'spark', title: '个性化', desc: '主题、强调色与界面动态效果。' },
-  { key: 'apps', label: '应用', icon: 'mod', title: '应用', desc: '内容来源与资源安装策略。' },
-  { key: 'accounts', label: '账户', icon: 'account', title: '账户', desc: '登录凭据刷新与皮肤显示。' },
-  { key: 'gaming', label: '游戏', icon: 'play', title: '游戏', desc: 'Java 运行时与内存分配。' },
-  { key: 'network', label: '网络和 Internet', icon: 'network', title: '网络和 Internet', desc: '下载源、代理与联机参数。' },
-  { key: 'update', label: '更新和安全', icon: 'shield', title: '更新和安全', desc: '更新通道、备份与日志记录。' }
-];
+import { SETTINGS_GROUPS as GROUPS } from './groups.js';
 
 const BACKUP_ITEMS = [
   ['worlds', '世界存档'],
@@ -91,7 +82,7 @@ export function renderSettings(page) {
         <h3 data-role="help-title">系统</h3>
         <p data-role="help-desc">控制游戏怎么启动、窗口多大，以及给高级用户的调试入口。</p>
         <div class="help-note"><span>提示</span>更改会立即写入当前配置，不需要重启启动器。</div>
-        <div class="help-foot"><span>Nether Portal Launcher</span><span>0.11.1</span></div>
+        <div class="help-foot"><span>Nether Portal Launcher</span><span>0.12.0</span></div>
       </aside>
     </div>`;
 
@@ -118,6 +109,13 @@ function paintGroup(page) {
   if (helpTitle) helpTitle.textContent = meta.title;
   if (helpDesc) helpDesc.textContent = meta.desc;
 }
+
+document.addEventListener('npl:settings-group-selected', event => {
+  const page = document.querySelector('.page[data-page="settings"]');
+  if (!page || !page.classList.contains('is-active')) return;
+  appState.settingsGroup = event.detail.key;
+  paintGroup(page);
+});
 
 /* ------------------------------ 构建器 ------------------------------ */
 

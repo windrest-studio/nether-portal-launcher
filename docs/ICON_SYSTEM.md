@@ -10,7 +10,8 @@ src/frontend/assets/icons/
 ├─ actions/      搜索、筛选、链接、关闭、刷新、播放、暂停、终端、时钟、
 │                上传、删除、地球、插件、复制、信息、可见性、菜单、更多、
 │                分享、编辑、锁定、代码
-├─ content/      加号、排序三角、@、话题标签、图片、对勾、点赞、评论、草方块
+├─ content/      加号、排序三角、@、话题标签、图片、对勾、点赞、评论
+├─ blocks/       草方块、泥土、命令方块、圆石
 ├─ brand/        brand.svg 品牌图形
 └─ loaders/      fabric.png、forge.png、quilt.png 加载器徽章
 ```
@@ -19,7 +20,8 @@ src/frontend/assets/icons/
 | --- | --- | --- |
 | `navigation/` | `home.svg`、`download.svg`、`manage.svg`、`community.svg`、`settings.svg` | 标题栏导航胶囊与模块清单 |
 | `actions/` | `search.svg`、`filter.svg`、`close.svg`、`play.svg`、`pause.svg` 等 | 按钮、工具条、卡片操作 |
-| `content/` | `plus.svg`、`check.svg`、`heart.svg`、`comment.svg`、`grass.png` 等 | 内容卡片、社区互动、版本兜底图 |
+| `content/` | `plus.svg`、`check.svg`、`heart.svg`、`comment.svg` 等 | 内容卡片与社区互动 |
+| `blocks/` | `grass.png`、`dirt.png`、`command-block.png`、`cobblestone.png` | 实例图标、版本切换与资源兜底图 |
 | `brand/` | `brand.svg` | 品牌标识与软件信息区域 |
 | `loaders/` | `fabric.png`、`forge.png`、`quilt.png` | 版本与下载卡片上的加载器徽章 |
 
@@ -39,7 +41,7 @@ import { icon, assetIconUrl, hasIcon, loaderLogoUrl } from '../icons.js';
 
 const markup = icon('search', { label: '搜索' });
 const check = hasIcon('download');          // true
-const background = assetIconUrl('grass');   // /assets/icons/content/grass.png
+const background = assetIconUrl('grass');   // /assets/icons/blocks/grass.png
 const badge = loaderLogoUrl('fabric');      // /assets/icons/loaders/fabric.png
 ```
 

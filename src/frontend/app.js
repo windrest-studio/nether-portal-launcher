@@ -126,6 +126,8 @@ function applyAppearance() {
   rootElement.dataset.backgroundKind = appearance.backgroundKind;
   rootElement.style.setProperty('--accent', appearance.accentColor);
   rootElement.style.setProperty('--custom-wallpaper', appearance.backgroundImage ? `url("${appearance.backgroundImage.replaceAll('"', '%22')}")` : 'none');
+  // 纯色与渐变没有独立壁纸，直接按浅色底面配置顶栏与时钟文字。
+  if (appearance.backgroundKind !== 'image') applyWallpaperTone(true);
 }
 
 function applyState() {
@@ -196,7 +198,22 @@ async function applyWallpaper(force = false) {
   }
 }
 
+function applyWallpaperTone(light) {
+  document.documentElement.dataset.wallpaperTone = light ? 'light' : 'dark';
+  document.documentElement.style.setProperty('--clock-color', light ? '#101418' : '#ffffff');
+  document.documentElement.style.setProperty('--clock-fill', light ? 'rgba(16, 20, 24, 0.86)' : 'rgba(255, 255, 255, 0.94)');
+  document.documentElement.style.setProperty('--clock-stroke', light ? 'rgba(16, 20, 24, 0.92)' : 'rgba(255, 255, 255, 0.90)');
+  document.documentElement.style.setProperty('--clock-wash-a', light ? 'rgba(10, 16, 22, 0.66)' : 'rgba(255, 255, 255, 0.96)');
+  document.documentElement.style.setProperty('--clock-wash-b', light ? 'rgba(10, 16, 22, 0.38)' : 'rgba(255, 255, 255, 0.78)');
+  document.documentElement.style.setProperty('--clock-scrim', light ? 'rgba(255, 255, 255, 0.18)' : 'rgba(4, 10, 18, 0.44)');
+}
+
 function sampleWallpaper(url) {
+  // 壁纸文件仍可预加载，但纯色与渐变模式下不参与取色。
+  if (appearanceSettings().backgroundKind !== 'image') {
+    applyWallpaperTone(true);
+    return;
+  }
   const image = new Image();
   image.onload = () => {
     const canvas = document.createElement('canvas');
@@ -217,14 +234,7 @@ function sampleWallpaper(url) {
       return;
     }
     const luminance = count ? total / count / 255 : 0.4;
-    const light = luminance > 0.62;
-    document.documentElement.dataset.wallpaperTone = light ? 'light' : 'dark';
-    document.documentElement.style.setProperty('--clock-color', light ? '#101418' : '#ffffff');
-    document.documentElement.style.setProperty('--clock-fill', light ? 'rgba(16, 20, 24, 0.86)' : 'rgba(255, 255, 255, 0.94)');
-    document.documentElement.style.setProperty('--clock-stroke', light ? 'rgba(16, 20, 24, 0.92)' : 'rgba(255, 255, 255, 0.90)');
-    document.documentElement.style.setProperty('--clock-wash-a', light ? 'rgba(10, 16, 22, 0.66)' : 'rgba(255, 255, 255, 0.96)');
-    document.documentElement.style.setProperty('--clock-wash-b', light ? 'rgba(10, 16, 22, 0.38)' : 'rgba(255, 255, 255, 0.78)');
-    document.documentElement.style.setProperty('--clock-scrim', light ? 'rgba(255, 255, 255, 0.18)' : 'rgba(4, 10, 18, 0.44)');
+    applyWallpaperTone(luminance > 0.62);
   };
   image.src = url;
 }

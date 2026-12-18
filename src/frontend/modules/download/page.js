@@ -408,7 +408,7 @@ export async function loadResources() {
     for (const resource of resources) {
       const card = document.createElement('article');
       card.className = 'resource-card';
-      const iconUrl = resource.iconUrl || '/assets/icons/content/grass.png';
+      const iconUrl = resource.iconUrl || '/assets/icons/blocks/grass.png';
       card.innerHTML = `
         <div class="resource-head">
           <img class="resource-icon" src="${escapeHtml(iconUrl)}" alt="">
@@ -427,7 +427,7 @@ export async function loadResources() {
         </div>`;
       const iconImage = card.querySelector('.resource-icon');
       iconImage.addEventListener('error', () => {
-        iconImage.src = '/assets/icons/content/grass.png';
+        iconImage.src = '/assets/icons/blocks/grass.png';
       });
       grid.appendChild(card);
       wireResourceCard(card, resource);

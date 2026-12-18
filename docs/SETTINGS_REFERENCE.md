@@ -1,6 +1,6 @@
 # 设置参考
 
-设置页使用左侧分组、中央详情、右侧说明的三栏横屏布局。所有修改通过 `POST /api/settings` 按分组保存到 `.runtime/settings.json`，无需重启启动器；界面语言等少数选项在重启后完整生效。
+设置页在宽屏横屏使用左侧分组、中央详情、右侧说明的三栏布局；窄横屏与短横屏将分组移到顶部横向滚动，手机竖屏则隐藏分组条并通过长按顶栏设置图标弹出分类面板。所有修改通过 `POST /api/settings` 按分组保存到 `.runtime/settings.json`，无需重启启动器；界面语言等少数选项在重启后完整生效。
 
 ## 分组与默认值
 
@@ -54,7 +54,13 @@
 | `account.skinModel` | `steve` | 皮肤模型：`steve`（经典 4 像素手臂）或 `alex`（纤细 3 像素手臂） |
 | `account.showSkinInTitle` | `true` | 在标题栏显示当前账号皮肤头像 |
 
-账户的添加、切换与删除通过“打开账号面板”进入，支持 Microsoft、外部认证与离线账户。
+账户面板由顶栏账户胶囊点击或长按打开。面板上方列出已有账户并支持点击切换，底部固定提供三种添加方式，分别调用后端真实接口：
+
+| 入口 | 请求接口 | 说明 |
+| --- | --- | --- |
+| 微软账号 | `POST /api/accounts/microsoft/device`、`POST /api/accounts/microsoft/poll` | 展示设备代码与验证地址，按返回间隔轮询，成功后写入账户并自动选中；未配置 `accounts.microsoftClientId` 时在弹窗内提示配置项 |
+| 离线账号 | `POST /api/accounts`（`action: "offline"`） | 填写玩家名称、可选皮肤地址与 Steve/Alex 模型，新增后自动切换到新账户 |
+| 外置登录 | `POST /api/accounts/yggdrasil` | 填写服务器名称、认证服务器地址、用户名与密码，登录成功后令牌存入本地保管库并自动选中 |
 
 ### 游戏
 

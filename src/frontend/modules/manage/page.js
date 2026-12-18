@@ -4,6 +4,7 @@ import { icon } from '../../icons.js';
 import { modal } from '../../components/overlay.js';
 import { toast } from '../../components/toast.js';
 import { escapeHtml, formatDate } from '../../ui/sanitize.js';
+import { versionIconMarkup } from '../../ui/versionIcon.js';
 
 const LOADER_LABELS = { none: '原版', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', optifine: 'OptiFine' };
 
@@ -28,7 +29,7 @@ export function renderManage(page) {
         <div class="rail-list">
           ${list.length ? list.map(item => `
             <button class="instance-item ${item.id === appState.instances.selectedInstanceId ? 'is-active' : ''}" type="button" data-select="${item.id}">
-              <span class="instance-icon">${icon('package')}</span>
+              <span class="instance-icon">${versionIconMarkup({ id: item.versionId })}</span>
               <span class="instance-text">
                 <span class="instance-name">${escapeHtml(item.name)}</span>
                 <span class="instance-sub">${escapeHtml(item.versionId || '未设置版本')} · ${escapeHtml(LOADER_LABELS[item.loader] || item.loader || '原版')}</span>

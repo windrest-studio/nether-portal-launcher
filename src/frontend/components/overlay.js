@@ -9,8 +9,10 @@ export function closeOverlays() {
     activePopover = null;
   }
   if (activeModal) {
-    activeModal.backdrop.remove();
+    const current = activeModal;
     activeModal = null;
+    if (typeof current.close === 'function') current.close();
+    else current.backdrop.remove();
   }
   document.querySelectorAll('.publish-sheet.is-open').forEach(node => node.classList.remove('is-open'));
 }
@@ -91,9 +93,13 @@ export function modal(builder, options = {}) {
   const panel = document.createElement('div');
   panel.className = 'modal-panel';
   backdrop.appendChild(panel);
+  let closed = false;
   const close = () => {
+    if (closed) return;
+    closed = true;
     backdrop.remove();
     if (activeModal?.backdrop === backdrop) activeModal = null;
+    if (typeof options.onClose === 'function') options.onClose();
   };
   builder(panel, close);
   if (options.dismissible !== false) {
@@ -102,7 +108,7 @@ export function modal(builder, options = {}) {
     });
   }
   document.body.appendChild(backdrop);
-  activeModal = { backdrop };
+  activeModal = { backdrop, close };
   return panel;
 }
 

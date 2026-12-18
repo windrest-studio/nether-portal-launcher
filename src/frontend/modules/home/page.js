@@ -7,6 +7,7 @@ import { escapeHtml } from '../../ui/sanitize.js';
 import { showLaunchDetails } from '../../components/taskDetails.js';
 import { skinTextureUrl } from '../../ui/skinHead.js';
 import { createSkinViewer } from '../../ui/skinViewer.js';
+import { versionIconMarkup } from '../../ui/versionIcon.js';
 
 const STORAGE_KEY = 'npl.home.widget.v2';
 const LOADER_LABELS = { none: '原版', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', optifine: 'OptiFine' };
@@ -179,7 +180,7 @@ function showVersions(anchor) {
       row.type = 'button';
       row.className = `version-item ${selected ? 'is-selected' : ''}`;
       row.innerHTML = `
-        <span class="version-icon">${icon('grass')}</span>
+        <span class="version-icon">${versionIconMarkup({ id: entry.versionId })}</span>
         <span class="version-meta">
           <span class="version-name">${escapeHtml(entry.name)}</span>
           <span class="version-loader">${escapeHtml(LOADER_LABELS[entry.loader] || entry.loader || '原版')}</span>
