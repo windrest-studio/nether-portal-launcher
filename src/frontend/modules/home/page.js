@@ -82,7 +82,7 @@ export function renderHome(page) {
   page.innerHTML = `
     <div class="home-page">
       <section class="player-skin" aria-label="当前玩家皮肤">
-        <canvas class="skin-canvas" data-role="skin-canvas" aria-label="3D 玩家皮肤，拖动可旋转"></canvas>
+        <div class="skin-canvas" data-role="skin-canvas" role="img" aria-label="3D 玩家皮肤，拖动可旋转"></div>
       </section>
       <button class="launch-button ${ready ? '' : 'is-empty'}" type="button" data-role="launch">
         <span class="launch-title">启动游戏</span>
@@ -96,11 +96,9 @@ export function renderHome(page) {
     </div>`;
 
   const skinCanvas = page.querySelector('[data-role="skin-canvas"]');
-  const settings = appState.settings?.user || appState.settings || {};
   try {
     const viewer = createSkinViewer(skinCanvas, {
       textureUrl: skinTextureUrl(account),
-      model: account?.model || settings.account?.skinModel || 'steve',
       onError: message => {
         if (skinCanvas.isConnected) {
           const note = document.createElement('p');

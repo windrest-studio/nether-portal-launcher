@@ -1,6 +1,6 @@
 # 架构说明
 
-下界启动器（Nether Portal Launcher）由本地 Node.js 服务与浏览器端原生 ES Module 界面组成，不使用打包器，也不依赖第三方前端框架。界面所有数据读写都经过 `/api/*` 接口，长耗时操作由下载队列和启动计划器维护状态，界面只负责展示任务窗口和进度提示。
+下界启动器（Nether Portal Launcher）由本地 Node.js 服务与浏览器端原生 ES Module 界面组成，不使用打包器，也不依赖第三方前端框架。首页皮肤由 Minevo3D 渲染，它和 three.js 以发布包形式放在 `src/frontend/vendor/`，不参与构建。界面所有数据读写都经过 `/api/*` 接口，长耗时操作由下载队列和启动计划器维护状态，界面只负责展示任务窗口和进度提示。
 
 > 下界引擎（Nether Engine）是独立的闭源项目，不在本仓库内；启动器通过 `engine-loader` 适配本地 Java 启动，不假设浏览器端已打入 WASM 运行时。
 
@@ -43,7 +43,8 @@ flowchart LR
 | `src/backend/http` | Host 校验、API 路由注册、JSON 响应与静态文件服务 |
 | `src/frontend/core` | 模块注册表、生成式加载表、路由、导航状态、布局推导与引擎加载契约 |
 | `src/frontend/modules` | 五个页面模块，每个模块自带 `manifest.js` 与 `page.js` |
-| `src/frontend/components`、`ui` | 标题栏、遮罩、提示、任务窗口、焦点管理、瀑布流、响应式配置与 HTML 净化；`ui/skinViewer.js` 与 `ui/skinMesh.js` 负责首页皮肤的 WebGL 渲染与盒体展开 |
+| `src/frontend/components`、`ui` | 标题栏、遮罩、提示、任务窗口、焦点管理、瀑布流、响应式配置与 HTML 净化；`ui/skinViewer.js` 封装 Minevo3D，负责首页皮肤的装载、默认皮肤回退与销毁 |
+| `src/frontend/vendor` | three.js 与 Minevo3D 的发布包及许可证，按原样入库，不参与构建 |
 | `src/shared` | 项目常量、API 路由表、设置分组与生成后的模块编号 |
 | `config/` | 默认配置 `npl.default.json` 与本地覆盖 `npl.local.json` |
 | `scripts/` | 模块生成、架构检查、发布过滤、打包、冒烟测试与文案校验 |

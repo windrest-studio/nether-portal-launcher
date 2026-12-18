@@ -423,17 +423,22 @@ html[data-active-tab="home"][data-wallpaper-tone="light"] .title-bar::before {
   pointer-events: none;
 }
 
-.player-skin canvas {
+.player-skin .skin-canvas {
   position: relative;
   z-index: 1;
   width: 100%;
   height: 100%;
+}
+
+.player-skin canvas {
   display: block;
+  width: 100%;
+  height: 100%;
   cursor: grab;
   touch-action: none;
 }
 
-.player-skin canvas.is-dragging { cursor: grabbing; }
+.player-skin canvas:active { cursor: grabbing; }
 
 .skin-unavailable {
   position: relative;

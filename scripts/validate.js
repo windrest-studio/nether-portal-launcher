@@ -19,7 +19,8 @@ async function walk(dir) {
 await walk(root);
 for (const file of files) {
   const ext = extname(file);
-  if (['.js', '.json', '.html', '.css', '.md'].includes(ext)) {
+  const external = file.split('/').includes('vendor');
+  if (!external && ['.js', '.json', '.html', '.css', '.md'].includes(ext)) {
     const text = await readFile(file, 'utf8');
     for (const rule of forbidden) {
       if (rule.test(text)) throw new Error(`Forbidden production wording in ${file}: ${rule}`);

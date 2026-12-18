@@ -6,7 +6,7 @@
 
 ## 功能
 
-- **主页**：账户信息与可拖拽旋转、滚轮缩放的 WebGL 3D 皮肤展示、版本切换、壁纸时钟，以及每次启动都会打开的启动任务详情窗口。
+- **主页**：账户信息与可拖拽旋转、滚轮缩放的 3D 皮肤展示、版本切换、壁纸时钟，以及每次启动都会打开的启动任务详情窗口。
 - **下载**：Minecraft 版本、模组、整合包、光影与控制布局的搜索、筛选、下载队列、进度查看和已安装内容移除。
 - **管理**：以实例为中心管理模组、材质包、光影、世界、服务器与整合包，支持备份、模组冲突检查与实例目录维护。
 - **社区**：推荐、热门、关注与话题内容流，支持排序筛选、瀑布流卡片、评论、点赞与发布。
@@ -59,7 +59,7 @@ npm start
 ```text
 src/
 ├─ backend/      账户、版本、下载、内容、实例、备份、服务器、诊断与 HTTP 服务
-├─ frontend/     页面外壳、模块目录（home/download/manage/community/settings）、图标与样式
+├─ frontend/     页面外壳、模块目录（home/download/manage/community/settings）、图标、样式与 vendor 第三方库
 ├─ shared/       常量、API 路由表与模块清单
 └─ main.js       本地服务入口
 config/          默认配置与本地覆盖
@@ -67,6 +67,10 @@ docs/            接口、架构、配置、图标、界面与使用文档
 scripts/         模块生成、架构检查、打包、发布过滤与冒烟测试
 tests/           Node 原生测试
 ```
+
+## 第三方组件
+
+首页的 3D 皮肤预览使用 [Minevo3D](https://github.com/DryanFTH/Minevo3D) 与 [three.js](https://github.com/mrdoob/three.js)。两者都以发布包形式放在 `src/frontend/vendor/`，不经过二次打包，MIT 许可证随源码保留。
 
 ## 账户与内容源
 
