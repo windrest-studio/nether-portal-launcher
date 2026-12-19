@@ -13,15 +13,10 @@
 
 ## 布局骨架
 
-```text
-┌──────────────────────────────────────────────────────────┐
-│ 账户胶囊          [首页 下载 管理 社区 设置]    软件信息 │
-├──────────────────────────────────────────────────────────┤
-│                                                          │
-│                     当前模块页面                         │
-│                                                          │
-└──────────────────────────────────────────────────────────┘
-```
+| 桌面端 1440×900 | 手机横屏 802×360 |
+| --- | --- |
+| [![桌面端首页布局](screenshots/home-desktop.png)](screenshots/home-desktop.png) | [![手机横屏首页布局](screenshots/home-landscape-802x360.png)](screenshots/home-landscape-802x360.png) |
+| 完整标题栏与舞台布局 | 舞台居中，控件随视口高度收紧 |
 
 - 标题栏是固定在窗口顶部的白色半透明表面，包含左侧账户区、中部导航胶囊与右侧软件信息区。
 - 页面容器由 `deriveLayout()` 根据已注册导航项推导可见性；没有导航项时不渲染导航胶囊。
@@ -34,6 +29,15 @@
 - 宽屏横屏（`> 1180px` 且高度充足）：左侧分组列表、中间详情卡片、右侧说明栏。
 - 窄横屏与短横屏（横屏且宽度 `≤ 900px` 或高度 `≤ 560px`）：分组列表移到详情区上方横向滚动，`grid-template-rows: auto minmax(0, 1fr)`，详情区独立纵向滚动。
 - 手机竖屏（`≤ 700px` 且竖屏）：隐藏 `.settings-side`，`.settings-page` 变成单列单行；长按顶栏设置图标 480 毫秒在图标左下方弹出 `.settings-nav-panel`，选择分组后调用 `paintGroup()` 更新详情。
+
+![短横屏设置页：顶部分组条与独立滚动详情区](screenshots/settings-landscape-802x360.png)
+
+<p align="center"><sub>短横屏 802×360：分组条移到详情区上方横向滚动</sub></p>
+
+| 手机竖屏：默认单列 | 手机竖屏：长按设置图标 |
+| --- | --- |
+| [![手机竖屏设置页](screenshots/settings-portrait-390x844.png)](screenshots/settings-portrait-390x844.png) | [![手机竖屏长按设置图标弹出的分类面板](screenshots/settings-portrait-panel-390x844.png)](screenshots/settings-portrait-panel-390x844.png) |
+| 单列占满标题栏以下空间 | 长按 480 毫秒唤出分类面板 |
 
 ```css
 @media (max-width: 700px) and (orientation: portrait) {
@@ -52,6 +56,10 @@
 | 时钟组件 | 页面中部 | 横屏按视口高度缩放，竖屏调整字距与投影 |
 | 启动按钮 | 左下角 | 最小宽度与内边距随屏幕收缩 |
 | 添加组件按钮 | 右下角 | 保持固定触控尺寸 |
+
+<p align="center"><img src="screenshots/home-portrait-390x844.png" alt="手机竖屏首页布局" width="260" /></p>
+
+<p align="center"><sub>手机竖屏 390×844：头像、导航胶囊、舞台与启动按钮</sub></p>
 
 ## 样式变量
 

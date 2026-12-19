@@ -8,7 +8,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-3DA639?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?style=flat-square&logo=nodedotjs&logoColor=white)](package.json)
-[![Version](https://img.shields.io/badge/version-0.12.2-48BDFB?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.12.3-48BDFB?style=flat-square)](package.json)
 [![Runtime](https://img.shields.io/badge/runtime-zero%20dependencies-6C5CE7?style=flat-square)](#技术架构)
 [![Platform](https://img.shields.io/badge/platform-Web-0EA5E9?style=flat-square&logo=googlechrome&logoColor=white)](#环境要求)
 [![Minecraft](https://img.shields.io/badge/Minecraft-Java%20Edition-62B47A?style=flat-square)](https://www.minecraft.net/)
@@ -19,6 +19,7 @@
 <summary><b>目录</b></summary>
 
 - [项目简介](#项目简介)
+- [界面预览](#界面预览)
 - [功能](#功能)
 - [技术架构](#技术架构)
 - [环境要求](#环境要求)
@@ -28,6 +29,7 @@
 - [目录结构](#目录结构)
 - [文档导航](#文档导航)
 - [参与开发](#参与开发)
+- [交流群](#交流群)
 - [许可证与第三方组件](#许可证与第三方组件)
 
 </details>
@@ -40,6 +42,22 @@
 
 > [!IMPORTANT]
 > 下界引擎（Nether Engine）是独立的闭源项目，位于引擎自己的仓库，不随本仓库分发。启动器通过 `src/frontend/core/engine-loader.js` 预留引擎接入边界，当前默认以本地 Java 进程方式启动游戏。
+
+## 界面预览
+
+[![下界启动器首页：3D 皮肤、时间组件与启动按钮](docs/screenshots/home-desktop.png)](docs/screenshots/home-desktop.png)
+
+<p align="center"><sub>首页 · 3D 皮肤展示、时间组件与快速启动</sub></p>
+
+| 下载 | 管理 |
+| --- | --- |
+| [![下载页：模组资源列表](docs/screenshots/download-mods.png)](docs/screenshots/download-mods.png) | [![管理页：实例概览](docs/screenshots/manage-instance.png)](docs/screenshots/manage-instance.png) |
+| 模组、整合包、光影与游戏版本 | 实例、模组健康度与游戏目录 |
+
+| 设置 | 首页 · 版本切换 |
+| --- | --- |
+| [![设置页：个性化分组](docs/screenshots/settings-personal.png)](docs/screenshots/settings-personal.png) | [![首页：切换游戏版本面板](docs/screenshots/version-panel.png)](docs/screenshots/version-panel.png) |
+| 宽屏三栏分组与即时保存 | 长按或右键启动按钮切换版本 |
 
 ## 功能
 
@@ -166,6 +184,15 @@ tests/           Node 原生测试
 - 公开源码树由 `node scripts/publish.js` 生成；不要提交 `.runtime/`、`.dist/`、`node_modules/` 或 `engine/`。
 - 提交 Issue 或 Pull Request 时说明复现步骤、预期结果与实际结果；界面改动建议附带截图。
 - 修改第三方组件或引入新依赖前确认许可证兼容，并保留原有版权与许可证文件。
+
+## 交流群
+
+遇到使用问题、想了解开发进度或参与讨论，可以加入 **NPL技术交流**（QQ 群号：`1134271435`）。问题反馈优先通过 GitHub Issues 提交，方便记录和跟进。
+
+<div align="center">
+  <a href="docs/assets/qq-group.jpg"><img src="docs/assets/qq-group.jpg" alt="NPL技术交流 QQ 群二维码" width="240" /></a>
+  <p><sub>扫码加入 NPL技术交流</sub></p>
+</div>
 
 ## 许可证与第三方组件
 
