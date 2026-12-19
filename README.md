@@ -68,6 +68,16 @@ scripts/         模块生成、架构检查、打包、发布过滤与冒烟测
 tests/           Node 原生测试
 ```
 
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。
+
+- 可以自由使用、复制、修改、合并、发布、分发、再许可和销售本项目。
+- 复制或分发时须保留版权声明和许可证全文。
+- 软件按“现状”提供，不附带任何明示或默示的担保。
+
+项目名称、Logo 等品牌标识不随代码许可证授权，请勿以官方名义发布或暗示与官方存在关联。第三方组件继续遵循各自的许可证。
+
 ## 第三方组件
 
 首页的 3D 皮肤预览使用 [Minevo3D](https://github.com/DryanFTH/Minevo3D) 与 [three.js](https://github.com/mrdoob/three.js)。两者都以发布包形式放在 `src/frontend/vendor/`，不经过二次打包，MIT 许可证随源码保留。
