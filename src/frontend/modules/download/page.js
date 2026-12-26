@@ -443,39 +443,71 @@ function wireResourceCard(card, resource) {
   const button = card.querySelector('.resource-download');
   const fill = button.querySelector('.progress-fill');
   const label = button.querySelector('.download-label');
+  let running = false;
+  let cancelled = false;
+  const activeJobIds = new Set();
+
   button.addEventListener('click', async () => {
-    if (button.classList.contains('is-progress')) return;
+    if (running) {
+      cancelled = true;
+      button.setAttribute('aria-busy', 'true');
+      for (const id of activeJobIds) await api.downloadAction({ action: 'cancel', id }).catch(() => {});
+      return;
+    }
+    if (button.classList.contains('is-done')) return;
+    running = true;
+    cancelled = false;
+    activeJobIds.clear();
     button.classList.add('is-progress');
+    button.setAttribute('aria-busy', 'true');
+    fill.style.width = '0%';
+    label.textContent = '0%';
+    let beforeIds = new Set();
+    try {
+      const existing = await api.downloads();
+      beforeIds = new Set(existing.map(job => job.id));
+    } catch {
+      /* 忽略下载列表读取失败 */
+    }
     const instance = selectedInstance();
-    const startedAt = new Date().toISOString();
+    const category = resource.category || appState.downloadCategory;
     const timer = setInterval(async () => {
       try {
         const jobs = await api.downloads();
-        const active = jobs.filter(job => job.createdAt >= startedAt && ['queued', 'downloading'].includes(job.status));
-        const progress = aggregateProgress(active);
+        const fresh = jobs.filter(job => !beforeIds.has(job.id));
+        const mine = fresh.filter(job => job.type === category || job.name === resource.name);
+        for (const job of mine) if (['queued', 'downloading'].includes(job.status)) activeJobIds.add(job.id);
+        const active = mine.filter(job => ['queued', 'downloading'].includes(job.status));
+        const progress = aggregateProgress(active.length ? active : mine);
         fill.style.width = `${progress}%`;
         label.textContent = `${progress}%`;
+        button.setAttribute('aria-label', `${resource.name} 下载进度 ${progress}%，点击取消`);
       } catch {
-        /* 忽略 */
+        /* 忽略轮询错误 */
       }
-    }, 500);
+    }, 300);
     try {
-      await api.installResource({
+      const result = await api.installResource({
         source: resource.source,
         id: resource.id,
-        category: resource.category || appState.downloadCategory,
+        category,
         instanceDirectory: instance?.directory || ''
       });
       fill.style.width = '100%';
       label.textContent = '已下载';
       button.classList.remove('is-progress');
-      toast(`${resource.name}下载完毕`);
+      button.classList.add('is-done');
+      button.setAttribute('aria-busy', 'false');
+      toast(result?.preview ? `${resource.name} 已保存到浏览器下载` : `${resource.name}下载完毕`);
     } catch (error) {
       button.classList.remove('is-progress');
+      button.removeAttribute('aria-busy');
       fill.style.width = '0%';
       label.textContent = '下载';
-      toast(error.message, 5000);
+      button.removeAttribute('aria-label');
+      toast(cancelled ? '已取消下载' : error.message, 5000);
     } finally {
+      running = false;
       clearInterval(timer);
     }
   });
