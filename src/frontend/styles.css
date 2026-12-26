@@ -2484,3 +2484,262 @@ html[data-style="legacy"] .settings-card {
 .input-action-row { display: flex; align-items: center; gap: 8px; }
 .input-action-row .text-control { flex: 1; min-width: 0; }
 .input-action-row .ghost-button { flex: none; white-space: nowrap; }
+
+/* ------------------------------ 任务弹窗与时间组件适配 ------------------------------ */
+
+.modal-panel.modal-wide { width: min(760px, 92vw); }
+.modal-panel[data-dragging="true"] { animation: none; box-shadow: 0 26px 64px rgba(15, 23, 42, 0.24); }
+.modal-panel[data-dragging="true"] .task-dialog-header { cursor: grabbing; }
+
+.task-modal {
+  width: min(620px, calc(100vw - 24px));
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 720px);
+  max-height: min(86dvh, 720px);
+}
+
+.task-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.task-dialog-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.task-dialog-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  flex: none;
+}
+.task-dialog-mark.done { background: rgba(34, 197, 94, 0.13); color: #15803d; }
+.task-dialog-mark.failed { background: rgba(217, 45, 58, 0.1); color: #b91c2c; }
+.task-dialog-mark.running .icon { animation: spin 1.1s linear infinite; }
+.task-dialog-mark .icon { width: 19px; height: 19px; }
+.task-dialog-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.task-dialog-text strong { font-size: 16px; font-weight: 650; color: var(--ink); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-dialog-sub { font-size: 12px; color: var(--ink-soft); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-dialog-header .modal-close { flex: none; }
+.task-dialog-header .modal-close .icon { width: 16px; height: 16px; }
+
+.task-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 18px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.035);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.task-row.active { background: var(--accent-soft); }
+.task-status {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-faint);
+  background: rgba(255, 255, 255, 0.72);
+}
+.task-status .icon { width: 15px; height: 15px; }
+.task-row.active .task-status { color: var(--accent-strong); background: rgba(255, 255, 255, 0.86); }
+.task-row.active .task-status .icon { animation: spin 1s linear infinite; }
+.task-row.done .task-status { color: #15803d; background: rgba(34, 197, 94, 0.12); }
+.task-row.failed .task-status { color: #b91c2c; background: rgba(217, 45, 58, 0.1); }
+.task-label { min-width: 0; font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-detail { min-width: 0; max-width: 54%; text-align: right; font-size: 12px; font-weight: 500; color: var(--ink-soft); overflow-wrap: anywhere; }
+.task-row.failed .task-detail { color: #b91c2c; }
+
+.task-progress-wrap { padding: 12px 18px 4px; }
+.task-progress { height: 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.08); overflow: hidden; }
+.task-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); transition: width 240ms ease; }
+.task-progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+.task-progress-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-percent { font-size: 13px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.task-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px 18px; }
+.pill-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: filter 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.pill-button:active { transform: scale(0.98); }
+.pill-button.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(72, 189, 251, 0.28); }
+.pill-button.ghost { background: rgba(15, 23, 42, 0.06); color: var(--ink); }
+.pill-button:hover { filter: brightness(0.97); }
+
+.background-task-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.background-task-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  font-size: 12px;
+  backdrop-filter: blur(18px);
+}
+.background-task-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.background-task-chip b { color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.task-chip-status { display: inline-grid; place-items: center; color: var(--accent-strong); flex: none; }
+.background-task-chip .icon { width: 15px; height: 15px; }
+.background-task-chip[data-status="running"] .icon { animation: spin 1s linear infinite; }
+.background-task-chip[data-status="done"] .task-chip-status { color: #15803d; }
+.background-task-chip[data-status="failed"] .task-chip-status { color: #b91c2c; }
+
+/* ------------------------------ 壁纸选择器 ------------------------------ */
+
+.settings-row.wallpaper-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.wallpaper-row .row-text { width: 100%; min-width: 0; }
+.wallpaper-row .row-control { display: block; width: 100%; }
+.wallpaper-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  align-items: stretch;
+}
+.wallpaper-preview {
+  min-height: 136px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  display: grid;
+  place-items: center;
+}
+.wallpaper-preview img { width: 100%; height: 100%; min-height: 136px; max-height: 190px; object-fit: cover; display: block; }
+.wallpaper-preview-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px; font-size: 12px; color: var(--ink-faint); text-align: center; }
+.wallpaper-preview-empty .icon { width: 22px; height: 22px; }
+.wallpaper-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wallpaper-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1.5px dashed rgba(72, 189, 251, 0.55);
+  background: rgba(72, 189, 251, 0.07);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+  outline: none;
+}
+.wallpaper-dropzone:hover, .wallpaper-dropzone:focus-visible { border-color: var(--accent-strong); background: rgba(72, 189, 251, 0.12); }
+.wallpaper-dropzone.is-dragover { border-color: var(--accent-strong); background: rgba(72, 189, 251, 0.2); transform: translateY(-1px); }
+.wallpaper-dropzone.is-busy { opacity: 0.65; pointer-events: none; }
+.wallpaper-drop-icon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: #fff; color: var(--accent-strong); flex: none; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+.wallpaper-drop-icon .icon { width: 17px; height: 17px; }
+.wallpaper-drop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wallpaper-drop-text strong { font-size: 13px; font-weight: 600; }
+.wallpaper-drop-text span { font-size: 11px; color: var(--ink-soft); line-height: 1.45; }
+.wallpaper-url-row { display: flex; align-items: center; gap: 8px; }
+.wallpaper-url-row .text-control { flex: 1; min-width: 0; width: auto; }
+.wallpaper-url-row .ghost-button { flex: none; white-space: nowrap; }
+.wallpaper-status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 20px; }
+.wallpaper-status { font-size: 11px; color: var(--ink-faint); line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.wallpaper-clear { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; font-size: 11px; color: var(--ink-soft); flex: none; }
+.wallpaper-clear:hover { background: rgba(15, 23, 42, 0.06); color: var(--ink); }
+.wallpaper-clear .icon { width: 12px; height: 12px; }
+.wallpaper-error { margin: 0; padding: 8px 10px; border-radius: 9px; background: rgba(217, 45, 58, 0.08); color: #b91c2c; font-size: 12px; line-height: 1.5; }
+.wallpaper-error[hidden] { display: none; }
+
+/* 手机竖屏：个性化面板上下布局，任务弹窗与壁纸选择器适配窄屏 */
+@media (max-width: 700px) {
+  .modal-backdrop { padding: 10px; }
+  .modal-panel { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 24px); border-radius: 22px; }
+  .modal-panel.modal-wide { width: calc(100vw - 20px); }
+
+  .personalize-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .widget-preview-card { width: 100%; min-height: 0; height: clamp(148px, 24vh, 196px); border-radius: 18px; }
+  .widget-preview-card .clock-time, .preview-widget .clock-time { font-size: 40px; }
+  .widget-preview-card .clock-date, .preview-widget .clock-date { font-size: 11px; }
+  .preview-widget { max-width: 100%; }
+  .personalize-form { gap: 12px; }
+  .personalize-form .form-row { grid-template-columns: minmax(0, 1fr) minmax(132px, 42%); gap: 10px; }
+  .personalize-form .form-hint { display: block; margin-left: 0; margin-top: 2px; }
+  .personalize-form .select-control { width: 100%; min-width: 0; }
+  .personalize-form input[type="range"] { width: 100%; }
+  .modal-head { padding: 16px 16px 12px; }
+
+  .task-modal { width: calc(100vw - 20px); max-height: min(86dvh, 680px); border-radius: 22px; }
+  .task-dialog-header { padding: 14px 14px 12px; gap: 10px; }
+  .task-dialog-heading { gap: 10px; }
+  .task-dialog-mark { width: 34px; height: 34px; border-radius: 11px; }
+  .task-dialog-mark .icon { width: 17px; height: 17px; }
+  .task-dialog-text strong { font-size: 15px; }
+  .task-dialog-sub { font-size: 11px; }
+  .task-list { padding: 10px 12px 2px; gap: 6px; }
+  .task-row {
+    grid-template-columns: 26px minmax(0, 1fr);
+    grid-template-areas: "status label" "status detail";
+    row-gap: 2px;
+    column-gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+  }
+  .task-status { grid-area: status; align-self: start; width: 24px; height: 24px; }
+  .task-label { grid-area: label; white-space: normal; }
+  .task-detail { grid-area: detail; max-width: none; text-align: left; white-space: normal; font-size: 11px; }
+  .task-progress-wrap { padding: 10px 14px 2px; }
+  .task-actions { padding: 10px 14px 14px; }
+  .task-actions .pill-button { flex: 1; min-width: 0; }
+  .background-task-stack { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); align-items: stretch; }
+  .background-task-chip { width: 100%; max-width: none; justify-content: center; border-radius: 16px; }
+
+  .wallpaper-picker { grid-template-columns: minmax(0, 1fr); }
+  .wallpaper-preview img { min-height: 120px; max-height: 170px; }
+  .wallpaper-dropzone { padding: 11px 12px; }
+  .wallpaper-url-row { flex-direction: column; align-items: stretch; }
+  .wallpaper-url-row .text-control { width: 100%; }
+  .wallpaper-url-row .ghost-button { justify-content: center; }
+  .wallpaper-status-row { align-items: flex-start; }
+}
