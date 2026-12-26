@@ -178,10 +178,23 @@ function buildGroup(name, detail) {
       selectRow('界面风格', '当前默认沿用现有玻璃质感；经典旧版可切换到旧式卡片面。', [['current', '当前玻璃'], ['legacy', '经典旧版']], appearance.style, value => { appearance.style = value; queueSave('appearance'); }),
       selectRow('界面布局', '紧凑降低行距，宽屏拉开卡片与列表留白。', [['compact', '紧凑'], ['standard', '标准'], ['wide', '宽屏']], appearance.layout, value => { appearance.layout = value; queueSave('appearance'); })
     ]);
-    addSection('背景', [
-      selectRow('背景类型', '纯色与渐变由系统生成，图片使用下方自定义地址。', [['solid', '纯色'], ['gradient', '渐变'], ['image', '自定义图片']], appearance.backgroundKind, value => { appearance.backgroundKind = value; queueSave('appearance'); }),
-      textRow('自定义壁纸地址', '仅在背景类型为自定义图片时生效。', appearance.backgroundImage, value => { appearance.backgroundImage = value; queueSave('appearance'); }, { wide: true, hint: 'https://example.com/wallpaper.jpg' })
-    ]);
+    let backgroundSelect = null;
+    const backgroundKindRow = selectRow('背景类型', '纯色与渐变由系统生成，自定义图片可选择本地文件或填写图片地址。', [['solid', '纯色'], ['gradient', '渐变'], ['image', '自定义图片']], appearance.backgroundKind, value => {
+      appearance.backgroundKind = value;
+      queueSave('appearance');
+    });
+    backgroundSelect = backgroundKindRow.querySelector('select');
+    const wallpaper = wallpaperRow(appearance, {
+      onApply: value => {
+        appearance.backgroundImage = value;
+        queueSave('appearance');
+      },
+      onEnsureImage: () => {
+        appearance.backgroundKind = 'image';
+        if (backgroundSelect) backgroundSelect.value = 'image';
+      }
+    });
+    addSection('背景', [backgroundKindRow, wallpaper]);
     addSection('动态效果', [
       selectRow('动态等级', '控制壁纸模糊过渡与弹层动画的强度。', [['full', '完整'], ['standard', '标准'], ['reduced', '精简']], appearance.motionLevel, value => { appearance.motionLevel = value; queueSave('appearance'); })
     ]);
@@ -285,6 +298,298 @@ function buildGroup(name, detail) {
   }
 
   return fragment;
+}
+
+/* ------------------------------ 壁纸选择 ------------------------------ */
+
+const WALLPAPER_MAX_BYTES = 15 * 1024 * 1024;
+const WALLPAPER_MAX_EDGE = 2560;
+let wallpaperMeta = null;
+
+function isLocalWallpaper(value) {
+  return typeof value === 'string' && value.startsWith('data:image/');
+}
+
+function formatSize(bytes) {
+  const number = Number(bytes || 0);
+  if (number >= 1024 * 1024) return `${(number / (1024 * 1024)).toFixed(1)} MB`;
+  if (number >= 1024) return `${Math.round(number / 1024)} KB`;
+  return `${number} B`;
+}
+
+function dataUrlBytes(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return 0;
+  return Math.round(((dataUrl.length - comma - 1) * 3) / 4);
+}
+
+function loadWallpaperImage(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('无法读取这张图片，请换一张试试'));
+    };
+    image.src = objectUrl;
+  });
+}
+
+async function compressWallpaper(file) {
+  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
+  if (!file || !allowed.includes(file.type)) throw new Error('请选择 JPG、PNG、WebP 或 AVIF 图片');
+  if (file.size > WALLPAPER_MAX_BYTES) throw new Error('图片超过 15 MB，请压缩后再选择');
+  const image = await loadWallpaperImage(file);
+  const sourceWidth = image.naturalWidth || image.width;
+  const sourceHeight = image.naturalHeight || image.height;
+  if (!sourceWidth || !sourceHeight) throw new Error('图片尺寸无效，请换一张试试');
+  const scale = Math.min(1, WALLPAPER_MAX_EDGE / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('当前浏览器无法处理这张图片');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, width, height);
+  let mime = 'image/webp';
+  let quality = 0.88;
+  let dataUrl = canvas.toDataURL(mime, quality);
+  if (!dataUrl.startsWith('data:image/webp')) {
+    mime = 'image/jpeg';
+    dataUrl = canvas.toDataURL(mime, quality);
+  }
+  let bytes = dataUrlBytes(dataUrl);
+  while (bytes > 2.4 * 1024 * 1024 && quality > 0.55) {
+    quality -= 0.07;
+    dataUrl = canvas.toDataURL(mime, quality);
+    bytes = dataUrlBytes(dataUrl);
+  }
+  return {
+    dataUrl,
+    bytes,
+    width,
+    height,
+    name: file.name || '本地图片',
+    resized: scale < 1
+  };
+}
+
+function wallpaperRow(appearance, { onApply, onEnsureImage }) {
+  const node = row('壁纸图片', '拖入图片、点击选择，或填写图片链接；选择本地图片会自动启用自定义图片背景。');
+  node.classList.add('settings-row-block', 'wallpaper-row');
+  const control = node.querySelector('.row-control');
+  control.innerHTML = `
+    <div class="wallpaper-picker">
+      <div class="wallpaper-preview" data-role="wallpaper-preview"></div>
+      <div class="wallpaper-fields">
+        <div class="wallpaper-dropzone" data-role="wallpaper-drop" role="button" tabindex="0" aria-label="选择或拖入壁纸图片">
+          <span class="wallpaper-drop-icon">${icon('upload')}</span>
+          <span class="wallpaper-drop-text">
+            <strong>拖入图片，或点击选择</strong>
+            <span>支持 JPG / PNG / WebP，也可以直接粘贴图片</span>
+          </span>
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden data-role="wallpaper-file">
+        </div>
+        <div class="wallpaper-url-row">
+          <input class="text-control" type="url" data-role="wallpaper-url" aria-label="壁纸图片地址" autocomplete="off" spellcheck="false">
+          <button class="ghost-button" type="button" data-role="wallpaper-url-apply">使用链接</button>
+        </div>
+        <div class="wallpaper-status-row">
+          <span class="wallpaper-status" data-role="wallpaper-status"></span>
+          <button class="wallpaper-clear" type="button" data-role="wallpaper-clear" hidden>${icon('close')}<span>清除</span></button>
+        </div>
+        <p class="wallpaper-error" data-role="wallpaper-error" role="alert" hidden></p>
+      </div>
+    </div>`;
+
+  const picker = control.querySelector('.wallpaper-picker');
+  const preview = control.querySelector('[data-role="wallpaper-preview"]');
+  const dropzone = control.querySelector('[data-role="wallpaper-drop"]');
+  const fileInput = control.querySelector('[data-role="wallpaper-file"]');
+  const urlInput = control.querySelector('[data-role="wallpaper-url"]');
+  const urlApply = control.querySelector('[data-role="wallpaper-url-apply"]');
+  const status = control.querySelector('[data-role="wallpaper-status"]');
+  const clearButton = control.querySelector('[data-role="wallpaper-clear"]');
+  const errorNode = control.querySelector('[data-role="wallpaper-error"]');
+  let busy = false;
+
+  const showError = message => {
+    errorNode.textContent = message;
+    errorNode.hidden = !message;
+  };
+
+  const paintPreview = () => {
+    const value = appearance.backgroundImage || '';
+    preview.replaceChildren();
+    if (!value) {
+      const empty = document.createElement('div');
+      empty.className = 'wallpaper-preview-empty';
+      empty.innerHTML = `${icon('image')}<span>还没有选择自定义壁纸</span>`;
+      preview.appendChild(empty);
+      return;
+    }
+    const image = document.createElement('img');
+    image.alt = '当前壁纸预览';
+    image.decoding = 'async';
+    image.src = value;
+    image.addEventListener('error', () => {
+      preview.replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'wallpaper-preview-empty';
+      empty.innerHTML = `${icon('image')}<span>图片无法加载，请检查地址</span>`;
+      preview.appendChild(empty);
+    });
+    preview.appendChild(image);
+  };
+
+  const paintStatus = () => {
+    const value = appearance.backgroundImage || '';
+    if (!value) {
+      status.textContent = '当前使用默认壁纸';
+      clearButton.hidden = true;
+      return;
+    }
+    clearButton.hidden = false;
+    if (isLocalWallpaper(value)) {
+      const meta = wallpaperMeta && wallpaperMeta.dataUrl === value ? wallpaperMeta : null;
+      const parts = ['本地图片'];
+      if (meta?.name) parts.push(meta.name);
+      if (meta?.bytes) parts.push(formatSize(meta.bytes));
+      if (meta?.width && meta?.height) parts.push(`${meta.width}×${meta.height}`);
+      status.textContent = parts.join(' · ');
+      return;
+    }
+    status.textContent = '当前使用图片链接';
+  };
+
+  const applyValue = value => {
+    showError('');
+    paintPreview();
+    paintStatus();
+    onApply(value);
+  };
+
+  const handleFile = async file => {
+    if (!file || busy) return;
+    busy = true;
+    showError('');
+    dropzone.classList.add('is-busy');
+    status.textContent = '正在处理图片…';
+    try {
+      const result = await compressWallpaper(file);
+      wallpaperMeta = result;
+      appearance.backgroundImage = result.dataUrl;
+      onEnsureImage();
+      urlInput.value = '';
+      setFieldHint(urlInput, '当前使用本地图片，粘贴新链接可替换');
+      paintPreview();
+      paintStatus();
+      onApply(result.dataUrl);
+    } catch (error) {
+      showError(error.message);
+      paintStatus();
+    } finally {
+      busy = false;
+      dropzone.classList.remove('is-busy');
+      fileInput.value = '';
+    }
+  };
+
+  const applyUrl = () => {
+    const value = urlInput.value.trim();
+    if (!value) {
+      showError('请先填写图片地址');
+      urlInput.focus();
+      return;
+    }
+    if (!/^https?:\/\//i.test(value) && !value.startsWith('/')) {
+      showError('图片地址需要以 http:// 或 https:// 开头');
+      urlInput.focus();
+      return;
+    }
+    wallpaperMeta = null;
+    appearance.backgroundImage = value;
+    onEnsureImage();
+    applyValue(value);
+  };
+
+  const initial = appearance.backgroundImage || '';
+  const local = isLocalWallpaper(initial);
+  urlInput.value = local ? '' : initial;
+  setFieldHint(urlInput, local ? '当前使用本地图片，粘贴新链接可替换' : '或粘贴图片链接 https://...');
+  paintPreview();
+  paintStatus();
+
+  dropzone.addEventListener('click', event => {
+    if (event.target === fileInput) return;
+    if (!busy) fileInput.click();
+  });
+  dropzone.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!busy) fileInput.click();
+  });
+  fileInput.addEventListener('change', () => handleFile(fileInput.files?.[0]));
+
+  for (const name of ['dragenter', 'dragover']) {
+    picker.addEventListener(name, event => {
+      if (!event.dataTransfer?.types?.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      dropzone.classList.add('is-dragover');
+    });
+  }
+  picker.addEventListener('dragleave', event => {
+    if (event.relatedTarget && picker.contains(event.relatedTarget)) return;
+    dropzone.classList.remove('is-dragover');
+  });
+  picker.addEventListener('drop', event => {
+    if (!event.dataTransfer?.files?.length) return;
+    event.preventDefault();
+    dropzone.classList.remove('is-dragover');
+    const file = [...event.dataTransfer.files].find(item => item.type.startsWith('image/')) || event.dataTransfer.files[0];
+    handleFile(file);
+  });
+  node.addEventListener('paste', event => {
+    const files = [...(event.clipboardData?.files || [])];
+    const image = files.find(file => file.type.startsWith('image/'));
+    if (!image) return;
+    event.preventDefault();
+    handleFile(image);
+  });
+
+  urlApply.addEventListener('click', applyUrl);
+  urlInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyUrl();
+    }
+  });
+  urlInput.addEventListener('change', () => {
+    const value = urlInput.value.trim();
+    if (!value) return;
+    if (value === (appearance.backgroundImage || '')) return;
+    applyUrl();
+  });
+
+  clearButton.addEventListener('click', () => {
+    wallpaperMeta = null;
+    showError('');
+    appearance.backgroundImage = '';
+    urlInput.value = '';
+    setFieldHint(urlInput, '或粘贴图片链接 https://...');
+    paintPreview();
+    paintStatus();
+    onApply('');
+  });
+
+  return node;
 }
 
 /* ------------------------------ 控件 ------------------------------ */

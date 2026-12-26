@@ -3,10 +3,21 @@ import { join, resolve } from 'node:path';
 import { parseJsonBody } from '../../shared/validation.js';
 import { serveStatic } from './staticFiles.js';
 
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+
 async function readBody(req) {
-  let raw = '';
-  for await (const chunk of req) raw += chunk.toString('utf8');
-  return parseJsonBody(raw);
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) {
+      const error = new Error('请求内容过大（最多 8 MB）');
+      error.statusCode = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  return parseJsonBody(Buffer.concat(chunks).toString('utf8'));
 }
 
 function sendJson(res, status, data) {
@@ -50,7 +61,7 @@ export class Router {
         '/shared': this.sharedRoot
       });
     } catch (error) {
-      sendJson(res, 500, { error: error.message });
+      sendJson(res, error.statusCode || 500, { error: error.message });
     }
   }
 
