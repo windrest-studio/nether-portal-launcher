@@ -1,0 +1,16 @@
+{
+  "name": "npl-preview",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "account_id": "7b20c68c869df16148944ef32ee8cf19",
+  "durable_objects": {
+    "bindings": [
+      { "name": "ACCOUNTS", "class_name": "AccountsObject" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AccountsObject"] }
+  ],
+  "observability": { "enabled": true }
+}

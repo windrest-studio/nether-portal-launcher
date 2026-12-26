@@ -1,0 +1,49 @@
+name: Deploy Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - 'src/backend/accounts/**'
+      - 'src/shared/**'
+      - '.github/workflows/deploy-cloudflare.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://npl-preview.cragrest.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build preview assets
+        run: |
+          node cloudflare/scripts/build-page.mjs
+          node cloudflare/scripts/build-pages.mjs
+
+      - name: Deploy Worker
+        working-directory: cloudflare
+        run: npx --yes wrangler@4.177.0 deploy
+
+      - name: Deploy Pages
+        working-directory: cloudflare
+        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name nether-portal-launcher --branch main --commit-dirty=true

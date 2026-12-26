@@ -42,6 +42,7 @@ flowchart TD
 | --- | --- | --- |
 | [配置参考](CONFIGURATION.md) | 默认配置、本地覆盖、环境变量与合并规则 | 部署或调整运行参数 |
 | [运行与维护](OPERATIONS.md) | 本地启动、打包、发布树生成与日常维护 | 维护仓库与构建产物 |
+| [部署与在线预览](DEPLOYMENT.md) | Cloudflare Worker、Pages、构建脚本与 GitHub Actions 部署 | 发布或排查在线入口 |
 | [性能与可靠性设计](OPTIMIZATION.md) | 界面重绘、下载队列、校验、重试与持久化 | 优化性能或排查边界情况 |
 | [资源提供方](RESOURCE_PROVIDERS.md) | Mojang、Modrinth、CurseForge 与加载器元数据接入 | 新增内容源或排查下载 |
 

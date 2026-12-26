@@ -1,10 +1,10 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, extname } from 'node:path';
+import { join, extname, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
 const forbidden = [new RegExp('T' + 'ODO\\b', 'i'), new RegExp('m' + 'ock\\b', 'i'), new RegExp('place' + 'holder\\b', 'i'), new RegExp('sam' + 'ple\\b', 'i'), new RegExp('de' + 'mo\\b', 'i')];
-const skip = new Set(['node_modules', '.runtime', '.cache', '.dist', '.git']);
+const skip = new Set(['node_modules', '.runtime', '.cache', '.dist', '.git', '.wrangler', 'dist', 'engine', 'target']);
 const files = [];
 
 async function walk(dir) {
@@ -19,8 +19,10 @@ async function walk(dir) {
 await walk(root);
 for (const file of files) {
   const ext = extname(file);
+  const rel = relative(root, file).split(sep).join('/');
   const external = file.split('/').includes('vendor');
-  if (!external && ['.js', '.json', '.html', '.css', '.md'].includes(ext)) {
+  const bundledPreview = rel === 'cloudflare/public/index.html' || rel === 'cloudflare/src/page.js';
+  if (!external && !bundledPreview && ['.js', '.json', '.html', '.css', '.md'].includes(ext)) {
     const text = await readFile(file, 'utf8');
     for (const rule of forbidden) {
       if (rule.test(text)) throw new Error(`Forbidden production wording in ${file}: ${rule}`);

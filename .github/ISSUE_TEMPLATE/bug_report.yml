@@ -1,0 +1,44 @@
+name: 问题反馈
+description: 报告启动器、在线预览或登录过程中的异常
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请尽量补充复现步骤与环境信息，涉及账号时不要粘贴密码、令牌或 Cookie。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 说明实际发生了什么，以及你期望的结果。
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响范围
+      options:
+        - 本地启动器
+        - 在线预览
+        - 账户登录
+        - 版本下载与启动
+        - 内容与实例管理
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序写明操作步骤，必要时附截图。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 例如操作系统、浏览器、Node.js 版本或提交版本。
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或报错信息
+      description: 可粘贴控制台报错或服务端日志，提交前请移除令牌、密码等敏感信息。

@@ -12,6 +12,10 @@
 [![Runtime](https://img.shields.io/badge/runtime-zero%20dependencies-6C5CE7?style=flat-square)](#技术架构)
 [![Platform](https://img.shields.io/badge/platform-Web-0EA5E9?style=flat-square&logo=googlechrome&logoColor=white)](#环境要求)
 [![Minecraft](https://img.shields.io/badge/Minecraft-Java%20Edition-62B47A?style=flat-square)](https://www.minecraft.net/)
+[![CI](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/ci.yml)
+[![Deploy Cloudflare](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/deploy-cloudflare.yml/badge.svg?branch=main)](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/deploy-cloudflare.yml)
+[![Cloudflare Workers](https://img.shields.io/badge/Workers-npl--preview.cragrest.workers.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://npl-preview.cragrest.workers.dev)
+[![Cloudflare Pages](https://img.shields.io/badge/Pages-nether--portal--launcher.pages.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://nether-portal-launcher.pages.dev)
 
 </div>
 
@@ -20,6 +24,7 @@
 
 - [项目简介](#项目简介)
 - [界面预览](#界面预览)
+- [在线预览](#在线预览)
 - [功能](#功能)
 - [技术架构](#技术架构)
 - [环境要求](#环境要求)
@@ -58,6 +63,13 @@
 | --- | --- |
 | [![设置页：个性化分组](docs/screenshots/settings-personal.png)](docs/screenshots/settings-personal.png) | [![首页：切换游戏版本面板](docs/screenshots/version-panel.png)](docs/screenshots/version-panel.png) |
 | 宽屏三栏分组与即时保存 | 长按或右键启动按钮切换版本 |
+
+## 在线预览
+
+- Cloudflare Worker：<https://npl-preview.cragrest.workers.dev>
+- Cloudflare Pages：<https://nether-portal-launcher.pages.dev>
+
+在线预览由 Cloudflare Worker 的账户接口提供微软设备码登录、Yggdrasil 外置登录与离线账号，账户列表按浏览器会话隔离保存在 Durable Object 中。预览环境不保存刷新令牌和账号密码，令牌过期后需要重新登录；下载、实例与启动等操作仍使用界面内置数据。部署方式与 GitHub Actions 配置见 [部署说明](docs/DEPLOYMENT.md)。
 
 ## 功能
 
@@ -131,6 +143,8 @@ curl http://127.0.0.1:34317/api/health
 | `npm start` | 启动本地服务 |
 | `npm test` | 运行 Node 原生单元测试 |
 | `npm run check` | 检查语法与文案 |
+| `npm run check:architecture` | 检查模块、图标、排除清单与引擎契约 |
+| `npm run worker:build` | 生成 Cloudflare 预览页面与 Worker 内联资源 |
 | `npm run production-test` | 启动服务并检查健康接口与页面壳 |
 | `npm run package` | 生成发布压缩包 |
 | `node scripts/generate-modules.js` | 重新扫描前端模块并生成导航与路由清单 |
@@ -161,8 +175,10 @@ src/
 ├─ shared/       常量、API 路由表与模块清单
 └─ main.js       本地服务入口
 config/          默认配置与本地覆盖
-docs/            接口、架构、配置、图标、界面与使用文档
+docs/            接口、架构、配置、部署、界面与使用文档
 scripts/         模块生成、架构检查、打包、发布过滤与冒烟测试
+cloudflare/      Worker 在线预览、账户接口与 Pages 构建脚本
+.github/         CI、Cloudflare 部署工作流与仓库模板
 tests/           Node 原生测试
 ```
 
@@ -172,14 +188,16 @@ tests/           Node 原生测试
 | --- | --- |
 | **架构与开发** | [架构说明](docs/ARCHITECTURE.md) · [模块系统](docs/MODULE_SYSTEM.md) · [接口文档](docs/API.md) · [图标系统](docs/ICON_SYSTEM.md) |
 | **使用与界面** | [使用指南](docs/USER_GUIDE.md) · [启动流程](docs/LAUNCH_FLOW.md) · [界面规范](docs/UI_SPECIFICATION.md) · [响应式界面](docs/RESPONSIVE_INTERFACE.md) · [设置参考](docs/SETTINGS_REFERENCE.md) |
-| **运行与维护** | [配置参考](docs/CONFIGURATION.md) · [运行与维护](docs/OPERATIONS.md) · [性能与可靠性设计](docs/OPTIMIZATION.md) · [资源提供方](docs/RESOURCE_PROVIDERS.md) |
+| **运行与维护** | [配置参考](docs/CONFIGURATION.md) · [运行与维护](docs/OPERATIONS.md) · [部署与在线预览](docs/DEPLOYMENT.md) · [性能与可靠性设计](docs/OPTIMIZATION.md) · [资源提供方](docs/RESOURCE_PROVIDERS.md) |
 | **安全与排错** | [安全说明](docs/SECURITY.md) · [任务进度窗口](docs/TASK_PROGRESS.md) · [故障排查](docs/TROUBLESHOOTING.md) |
 
 完整文档索引与推荐阅读顺序见 [docs/README.md](docs/README.md)。
 
 ## 参与开发
 
-- 提交改动前运行 `npm run check` 与 `npm test`；涉及服务和页面壳的改动再运行 `npm run production-test`。
+- 提交改动前运行 `npm run check`、`npm run check:architecture` 与 `npm test`；涉及服务和页面壳的改动再运行 `npm run production-test`。
+- Cloudflare 预览改动运行 `npm run worker:build`；推送涉及 `cloudflare/` 的改动后由 GitHub Actions 自动部署 Worker 与 Pages。
+- 提交信息与协作约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 - 新增或删除前端模块后运行 `node scripts/generate-modules.js`，不要手动修改 `src/shared/modules.js`。
 - 公开源码树由 `node scripts/publish.js` 生成；不要提交 `.runtime/`、`.dist/`、`node_modules/` 或 `engine/`。
 - 提交 Issue 或 Pull Request 时说明复现步骤、预期结果与实际结果；界面改动建议附带截图。

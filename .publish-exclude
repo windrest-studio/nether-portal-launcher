@@ -9,3 +9,6 @@ engine/
 .runtime/
 .dist/
 node_modules/
+cloudflare/.wrangler/
+cloudflare/dist/
+cloudflare/src/page.js

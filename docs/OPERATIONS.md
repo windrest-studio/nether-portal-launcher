@@ -32,6 +32,8 @@ curl -s http://127.0.0.1:34317/api/health
 | `npm start` | 启动本地服务 |
 | `npm test` | 运行 Node 原生测试套件 |
 | `npm run check` | 执行 JS 语法与文案禁词校验 |
+| `npm run check:architecture` | 检查模块、图标、排除清单与引擎契约 |
+| `npm run worker:build` | 生成 Cloudflare 预览页面、Worker 内联资源与 Pages 发布目录 |
 | `npm run production-test` | 启动服务并检查健康接口与页面壳 |
 | `npm run package` | 生成发布压缩包 |
 | `node scripts/generate-modules.js` | 重新扫描前端模块并生成清单 |
@@ -58,6 +60,10 @@ curl -s http://127.0.0.1:34317/api/health
 ## 发布与公开树
 
 公开发布前执行 `node scripts/publish.js`。脚本读取 `.publish-exclude`，默认排除 `src/frontend/modules/community`、`src/backend/community` 与 `engine`，复制其余文件到 `.dist/public`，重新生成模块清单并校验被排除模块没有引用残留。`engine` 是独立闭源的下界引擎仓库，不随启动器公开源码分发。
+
+## 在线预览与自动部署
+
+Cloudflare Worker 与 Pages 地址、构建脚本、GitHub Actions 工作流和所需 Secrets 见 [部署与在线预览](DEPLOYMENT.md)。推送涉及 `cloudflare/`、`src/backend/accounts/` 或 `src/shared/` 的提交后会自动部署；手动触发 `Deploy Cloudflare` 工作流也可以重新发布。
 
 ## 日志与排查
 
