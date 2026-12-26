@@ -13,6 +13,12 @@ const config = {
   accounts: { microsoftClientId: '', microsoftTenant: 'consumers', microsoftScope: 'XboxLive.signin offline_access' }
 };
 
+function runtimeConfig(env) {
+  const relayUrl = typeof env?.MINECRAFT_RELAY_URL === 'string' ? env.MINECRAFT_RELAY_URL.trim() : '';
+  const relaySecret = typeof env?.MINECRAFT_RELAY_SECRET === 'string' ? env.MINECRAFT_RELAY_SECRET : '';
+  return { ...config, minecraftRelay: relayUrl ? { url: relayUrl, secret: relaySecret } : null };
+}
+
 function readSid(request) {
   const headerSid = request.headers.get('x-npl-session') || '';
   if (/^[a-f0-9-]{36}$/i.test(headerSid)) return { sid: headerSid, fresh: false };
@@ -78,7 +84,7 @@ async function saveState(env, sid, state) {
   return state;
 }
 
-async function handleApi(request, env, sid) {
+async function handleApi(request, env, sid, apiConfig = config) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();
@@ -122,11 +128,11 @@ async function handleApi(request, env, sid) {
   }
 
   if (path === '/api/accounts/microsoft/device' && method === 'POST') {
-    return requestMicrosoftDeviceCode(config);
+    return requestMicrosoftDeviceCode(apiConfig);
   }
 
   if (path === '/api/accounts/microsoft/poll' && method === 'POST') {
-    const result = await pollMicrosoftDeviceCode(config, body.deviceCode);
+    const result = await pollMicrosoftDeviceCode(apiConfig, body.deviceCode);
     if (result.pending) return result;
     const account = publicAccount(result.account);
     state.accounts = state.accounts.filter(item => !(item.type === 'microsoft' && item.uuid === account.uuid));
@@ -169,7 +175,7 @@ export default {
       }
       const { sid, fresh } = readSid(request);
       try {
-        const result = await handleApi(request, env, sid);
+        const result = await handleApi(request, env, sid, runtimeConfig(env));
         if (result === null) return json({ error: 'API endpoint not found' }, 404, sid, fresh);
         if (result instanceof Response) {
           if (!fresh) return result;

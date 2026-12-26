@@ -48,19 +48,54 @@ export function resolveMicrosoftFlow(config, clientIdOverride = '') {
   };
 }
 
-async function requestJson(url, options, context) {
+function buildRelayRequest(relay, url, options = {}) {
+  const target = new URL(url);
+  const base = String(relay.url || '').trim();
+  if (!base) throw new Error('认证中继地址未配置');
+  const endpoint = new URL('api/minecraft-services', base.endsWith('/') ? base : `${base}/`);
+  const headers = new Headers(options.headers || {});
+  headers.set('x-npl-target-path', `${target.pathname}${target.search}`);
+  if (relay.secret) headers.set('x-npl-relay-key', relay.secret);
+  if (!headers.has('accept')) headers.set('accept', 'application/json');
+  const method = (options.method || 'GET').toUpperCase();
+  return {
+    endpoint: endpoint.toString(),
+    init: {
+      method,
+      headers,
+      body: method === 'GET' || method === 'HEAD' ? undefined : options.body
+    }
+  };
+}
+
+async function requestJson(url, options, context, relay = null) {
   let response;
+  const target = new URL(url);
+  const useRelay = relay && relay.url && target.origin === 'https://api.minecraftservices.com';
   try {
-    response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
+    if (useRelay) {
+      const relayed = buildRelayRequest(relay, url, options);
+      response = await fetch(relayed.endpoint, { ...relayed.init, signal: AbortSignal.timeout(25000) });
+    } else {
+      response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
+    }
   } catch (error) {
-    if (error?.name === 'TimeoutError') throw new Error('Microsoft 服务响应超时，请稍后重试');
-    throw new Error('无法连接 Microsoft 服务，请检查网络');
+    if (error?.name === 'TimeoutError') throw new Error('认证服务响应超时，请稍后重试');
+    throw new Error('无法连接认证服务，请检查网络后重试');
   }
   const text = await response.text();
+  const contentType = response.headers.get('content-type') || '';
   let json = {};
   try { json = text ? JSON.parse(text) : {}; } catch { json = { message: text }; }
   if (!response.ok) {
-    const reason = json.error_description || json.errorMessage || json.error || json.message || response.statusText;
+    if (/The request is blocked|Service unavailable/i.test(text) || (/<html/i.test(text) && !contentType.includes('json'))) {
+      const error = new Error('Minecraft 服务认证失败：当前在线节点被 Microsoft 边缘防护拦截。请改用本地启动器登录，或配置非 Cloudflare 认证中继。');
+      error.status = response.status;
+      error.blocked = true;
+      throw error;
+    }
+    const rawMessage = typeof json.message === 'string' && json.message.length <= 400 ? json.message : '';
+    const reason = json.error_description || json.errorMessage || json.error || rawMessage || response.statusText;
     const error = new Error(`${context}: ${reason}`);
     error.status = response.status;
     error.payload = json;
@@ -119,13 +154,15 @@ export async function pollMicrosoftDeviceCode(config, deviceCode) {
   const minecraftAccount = await convertMicrosoftTokenToMinecraftAccount(json, {
     useDPrefix: flow.useDPrefix,
     flow: flow.kind,
-    clientId: flow.clientId
+    clientId: flow.clientId,
+    relay: config?.minecraftRelay || null
   });
   return { pending: false, account: minecraftAccount };
 }
 
 export async function convertMicrosoftTokenToMinecraftAccount(msaToken, options = {}) {
   const useDPrefix = options.useDPrefix !== false;
+  const relay = options.relay || null;
   const msaAccessToken = requireString(msaToken?.access_token, 'Microsoft access token');
   const rpsTicket = useDPrefix ? `d=${msaAccessToken}` : msaAccessToken;
   const xbox = await requestJson('https://user.auth.xboxlive.com/user/authenticate', {
@@ -160,15 +197,16 @@ export async function convertMicrosoftTokenToMinecraftAccount(msaToken, options 
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ identityToken: `XBL3.0 x=${userHash};${xsts.Token}` })
-  }, 'Minecraft 服务认证失败');
+  }, 'Minecraft 服务认证失败', relay);
   const minecraftToken = requireString(minecraft.access_token, 'Minecraft access token');
 
   let entitlements;
   try {
     entitlements = await requestJson('https://api.minecraftservices.com/entitlements/mcstore', {
       headers: { authorization: `Bearer ${minecraftToken}` }
-    }, 'Minecraft 游戏所有权检查失败');
-  } catch {
+    }, 'Minecraft 游戏所有权检查失败', relay);
+  } catch (error) {
+    if (error.blocked) throw error;
     throw new Error('无法确认该账号是否拥有 Minecraft Java Edition，请稍后重试。');
   }
   const hasGame = Array.isArray(entitlements.items) && entitlements.items.length > 0;
@@ -178,7 +216,7 @@ export async function convertMicrosoftTokenToMinecraftAccount(msaToken, options 
   try {
     profile = await requestJson('https://api.minecraftservices.com/minecraft/profile', {
       headers: { authorization: `Bearer ${minecraftToken}` }
-    }, 'Minecraft 档案请求失败');
+    }, 'Minecraft 档案请求失败', relay);
   } catch (error) {
     if (error.status === 404) throw new Error('该 Microsoft 账号还没有 Minecraft Java Edition 档案，请先在官方启动器中创建角色名称。');
     throw error;
@@ -237,7 +275,8 @@ export async function refreshMicrosoftAccount(config, account) {
   const fresh = await convertMicrosoftTokenToMinecraftAccount(json, {
     useDPrefix: flow.useDPrefix,
     flow: flow.kind,
-    clientId: flow.clientId
+    clientId: flow.clientId,
+    relay: config?.minecraftRelay || null
   });
   return {
     ...fresh,
