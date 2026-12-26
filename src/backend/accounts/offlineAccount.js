@@ -15,6 +15,7 @@ export function offlineUuidForName(name) {
 
 export function createOfflineAccount(name, skin = null, model = 'steve') {
   const accountName = requireString(name, 'account name');
+  if (accountName.length > 16) throw new Error('玩家名称不能超过 16 个字符');
   return {
     id: randomUUID(),
     type: 'offline',
@@ -23,8 +24,8 @@ export function createOfflineAccount(name, skin = null, model = 'steve') {
     accessToken: '0',
     refreshToken: '',
     loginMethodLabel: '离线账号',
-    skin,
-    model,
+    skin: typeof skin === 'string' && skin.trim() ? skin.trim() : null,
+    model: model === 'alex' ? 'alex' : 'steve',
     createdAt: nowIso(),
     updatedAt: nowIso()
   };

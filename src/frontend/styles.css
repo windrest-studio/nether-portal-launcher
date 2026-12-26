@@ -2475,3 +2475,12 @@ html[data-style="legacy"] .settings-card {
 .settings-nav-item.is-active .icon { color: var(--accent-strong); }
 .settings-nav-check { margin-left: auto; display: inline-grid; place-items: center; color: var(--accent-strong); }
 .settings-nav-check .icon { width: 15px; height: 15px; color: inherit; }
+
+.account-panel .account-row { padding-right: 4px; }
+.account-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+.account-row-remove { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--ink-faint); opacity: 0.7; transition: background 150ms ease, color 150ms ease, opacity 150ms ease; }
+.account-row-remove:hover { background: rgba(217, 45, 58, 0.1); color: #b91c2c; opacity: 1; }
+.account-row-remove .icon { width: 15px; height: 15px; }
+.input-action-row { display: flex; align-items: center; gap: 8px; }
+.input-action-row .text-control { flex: 1; min-width: 0; }
+.input-action-row .ghost-button { flex: none; white-space: nowrap; }

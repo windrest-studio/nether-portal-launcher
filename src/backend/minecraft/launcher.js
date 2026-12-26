@@ -9,7 +9,7 @@ function accountVariables(account) {
   if (!account) throw new Error('No account selected');
   return {
     auth_player_name: account.name,
-    auth_uuid: account.uuid,
+    auth_uuid: String(account.uuid || '').replaceAll('-', ''),
     auth_access_token: account.accessToken || '0',
     user_type: account.type === 'microsoft' ? 'msa' : 'legacy',
     user_properties: '{}',
@@ -27,6 +27,7 @@ export class LauncherService {
   }
 
   async buildLaunchPlan({ versionId, javaPath = '', memoryMinMb, memoryMaxMb, gameDirectory = '' }) {
+    if (typeof this.accountStore.ensureFreshSelectedAccount === 'function') await this.accountStore.ensureFreshSelectedAccount();
     const account = this.accountStore.getSelectedAccount();
     const versionJson = await this.versionService.getVersionJson(versionId);
     const context = currentRuleContext();

@@ -21,6 +21,7 @@ export const api = {
   microsoftDevice: () => request('/api/accounts/microsoft/device', { method: 'POST', body: {} }),
   microsoftPoll: deviceCode => request('/api/accounts/microsoft/poll', { method: 'POST', body: { deviceCode } }),
   yggdrasil: body => request('/api/accounts/yggdrasil', { method: 'POST', body }),
+  yggdrasilMeta: serverUrl => request('/api/accounts/yggdrasil/meta', { method: 'POST', body: { serverUrl } }),
   versions: force => request(`/api/minecraft/versions${force ? '?force=true' : ''}`),
   installPlan: versionId => request('/api/minecraft/install-plan', { method: 'POST', body: { versionId } }),
   install: versionId => request('/api/minecraft/install', { method: 'POST', body: { versionId } }),

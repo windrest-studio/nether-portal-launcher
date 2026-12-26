@@ -49,9 +49,9 @@ flowchart LR
 
 | 键名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `accounts.microsoftClientId` | 空串 | Microsoft 设备码登录客户端编号 |
-| `accounts.microsoftTenant` | `consumers` | 登录租户 |
-| `accounts.microsoftScope` | `XboxLive.signin offline_access` | 登录作用域 |
+| `accounts.microsoftClientId` | 空串 | Microsoft 设备码登录客户端编号；留空时使用 Minecraft 官方启动器的公开 Live Connect 客户端编号，填入 Azure 应用 GUID 时改走 Entra v2 设备码流程 |
+| `accounts.microsoftTenant` | `consumers` | Entra v2 登录租户；Live Connect 流程不使用 |
+| `accounts.microsoftScope` | `XboxLive.signin offline_access` | Entra v2 登录作用域；Live Connect 流程固定使用 `service::user.auth.xboxlive.com::MBI_SSL` |
 | `accounts.vaultPassphraseEnv` | `NPL_VAULT_PASSPHRASE` | 保管库口令对应的环境变量名 |
 | `content.modrinthApiBaseUrl` | `https://api.modrinth.com/v2` | Modrinth API 根地址 |
 | `content.curseForgeApiBaseUrl` | `https://api.curseforge.com/v1` | CurseForge API 根地址 |

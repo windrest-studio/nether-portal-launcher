@@ -1,6 +1,7 @@
 import { ROUTES } from '../../shared/constants.js';
 import { redactConfig } from '../config.js';
 import { requestMicrosoftDeviceCode, pollMicrosoftDeviceCode } from '../accounts/microsoftAuth.js';
+import { discoverYggdrasil } from '../accounts/yggdrasilAuth.js';
 import { summarizeModHealth } from '../minecraft/modConflictService.js';
 
 export function registerApi(router, services) {
@@ -28,6 +29,7 @@ export function registerApi(router, services) {
     if (body.action === 'offline') return { body: await accountStore.addOffline(body.name, body.skin || null, body.model || 'steve') };
     if (body.action === 'select') return { body: await accountStore.selectAccount(body.id) };
     if (body.action === 'remove') return { body: await accountStore.removeAccount(body.id) };
+    if (body.action === 'refresh') return { body: await accountStore.refreshAccount(body.id) };
     throw new Error('Unsupported account action');
   });
 
@@ -39,6 +41,7 @@ export function registerApi(router, services) {
   });
 
   router.register('POST', ROUTES.yggdrasil, async ({ body }) => ({ body: await accountStore.addYggdrasil(body) }));
+  router.register('POST', ROUTES.yggdrasilMeta, async ({ body }) => ({ body: await discoverYggdrasil(body.serverUrl) }));
 
   router.register('GET', ROUTES.versions, async ({ url }) => {
     const force = url.searchParams.get('force') === 'true';

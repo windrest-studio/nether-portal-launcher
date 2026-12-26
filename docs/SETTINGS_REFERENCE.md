@@ -54,13 +54,13 @@
 | `account.skinModel` | `steve` | 皮肤模型：`steve`（经典 4 像素手臂）或 `alex`（纤细 3 像素手臂） |
 | `account.showSkinInTitle` | `true` | 在标题栏显示当前账号皮肤头像 |
 
-账户面板由顶栏账户胶囊点击或长按打开。面板上方列出已有账户并支持点击切换，底部固定提供三种添加方式，分别调用后端真实接口：
+账户面板由顶栏账户胶囊点击或长按打开。面板上方列出已有账户并支持点击切换与删除，底部固定提供三种添加方式，分别调用后端真实接口：
 
 | 入口 | 请求接口 | 说明 |
 | --- | --- | --- |
-| 微软账号 | `POST /api/accounts/microsoft/device`、`POST /api/accounts/microsoft/poll` | 展示设备代码与验证地址，按返回间隔轮询，成功后写入账户并自动选中；未配置 `accounts.microsoftClientId` 时在弹窗内提示配置项 |
-| 离线账号 | `POST /api/accounts`（`action: "offline"`） | 填写玩家名称、可选皮肤地址与 Steve/Alex 模型，新增后自动切换到新账户 |
-| 外置登录 | `POST /api/accounts/yggdrasil` | 填写服务器名称、认证服务器地址、用户名与密码，登录成功后令牌存入本地保管库并自动选中 |
+| 微软账号 | `POST /api/accounts/microsoft/device`、`POST /api/accounts/microsoft/poll` | 展示设备代码与验证地址，按返回间隔轮询，成功后写入账户、同步皮肤并自动选中；默认使用内置的公开 Live Connect 客户端编号，配置 `accounts.microsoftClientId` 为 Azure GUID 时走 Entra v2 流程 |
+| 离线账号 | `POST /api/accounts`（`action: "offline"`） | 填写玩家名称、可选皮肤地址与 Steve/Alex 模型，皮肤 PNG 下载后保存为本地 data URL，新增后自动切换到新账户 |
+| 外置登录 | `POST /api/accounts/yggdrasil/meta`、`POST /api/accounts/yggdrasil` | 填写 API 根地址、可选服务器名称、用户名与密码；可点“识别”读取 metadata 自动填名，登录成功后令牌存入本地保管库、同步角色皮肤并自动选中 |
 
 ### 游戏
 

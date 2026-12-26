@@ -18,6 +18,7 @@ export const ROUTES = Object.freeze({
   microsoftDevice: '/api/accounts/microsoft/device',
   microsoftPoll: '/api/accounts/microsoft/poll',
   yggdrasil: '/api/accounts/yggdrasil',
+  yggdrasilMeta: '/api/accounts/yggdrasil/meta',
   versions: '/api/minecraft/versions',
   installVersion: '/api/minecraft/install',
   installVersionPlan: '/api/minecraft/install-plan',

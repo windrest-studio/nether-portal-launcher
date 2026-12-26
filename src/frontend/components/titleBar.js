@@ -12,7 +12,7 @@ function loginLabel(account) {
   if (!account) return '';
   if (account.loginMethodLabel) return account.loginMethodLabel;
   if (account.type === 'microsoft') return '微软账号';
-  if (account.type === 'yggdrasil') return account.authServerName || '认证服务器';
+  if (account.type === 'yggdrasil') return account.authServerName || '外置登录';
   return '离线账号';
 }
 
@@ -143,9 +143,12 @@ export function openAccountPanel(chip) {
     }
 
     for (const account of accounts) {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = `version-item ${account.id === appState.accounts.selectedAccountId ? 'is-selected' : ''}`;
+      const row = document.createElement('div');
+      row.className = `version-item account-row ${account.id === appState.accounts.selectedAccountId ? 'is-selected' : ''}`;
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'account-row-main';
+      main.dataset.accountId = account.id;
       const face = document.createElement('span');
       face.className = 'skin-head';
       face.style.width = '32px';
@@ -153,15 +156,15 @@ export function openAccountPanel(chip) {
       paintSkinHead(face, account);
       const meta = document.createElement('span');
       meta.className = 'version-meta';
-      meta.innerHTML = `<span class="version-name">${escapeText(account.name)}</span><span class="version-loader">${escapeText(loginLabel(account))}</span>`;
-      row.append(face, meta);
+      meta.innerHTML = `<span class="version-name">${escapeText(account.name)}</span><span class="version-loader">${escapeText(loginLabel(account))}${account.tokenStatus === 'expired' ? ' · 令牌已过期' : ''}</span>`;
+      main.append(face, meta);
       if (account.id === appState.accounts.selectedAccountId) {
         const check = document.createElement('span');
         check.className = 'version-check';
         check.innerHTML = icon('check');
-        row.appendChild(check);
+        main.appendChild(check);
       }
-      row.addEventListener('click', async () => {
+      main.addEventListener('click', async () => {
         try {
           const accountsState = await api.accountAction({ action: 'select', id: account.id });
           setState({ accounts: accountsState });
@@ -170,6 +173,25 @@ export function openAccountPanel(chip) {
           toast(error.message, 4000);
         }
       });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'account-row-remove';
+      remove.title = '删除账号';
+      remove.setAttribute('aria-label', `删除账号 ${account.name}`);
+      remove.innerHTML = icon('trash');
+      remove.addEventListener('click', async event => {
+        event.stopPropagation();
+        if (!window.confirm(`确定删除账号 ${account.name}？本地保存的登录令牌也会一起移除。`)) return;
+        try {
+          const accountsState = await api.accountAction({ action: 'remove', id: account.id });
+          setState({ accounts: accountsState });
+          close();
+          toast(`已删除账号 ${account.name}`);
+        } catch (error) {
+          toast(error.message, 4000);
+        }
+      });
+      row.append(main, remove);
       box.appendChild(row);
     }
 
@@ -225,7 +247,7 @@ function openOfflineAccount() {
             <option value="alex">Alex（纤细）</option>
           </select>
         </label>
-        <p class="modal-note">离线账号只在本机生成 UUID，不连接认证服务器。</p>
+        <p class="modal-note">离线账号只在本机生成 UUID，不连接认证服务器；皮肤贴图会下载到本地保存。</p>
         <p class="form-error" data-error hidden></p>
         <div class="modal-actions"><button class="ghost-button" type="button" data-cancel>取消</button><button class="ghost-button primary" type="button" data-submit>添加账号</button></div>
       </div>`;
@@ -269,28 +291,69 @@ function openYggdrasilAccount() {
     panel.innerHTML = `
       ${modalHeader('添加外置账号')}
       <div class="modal-form">
+        <div class="form-field"><span>认证服务器地址</span>
+          <div class="input-action-row">
+            <input class="text-control" data-server-url autocomplete="off" spellcheck="false" value="${escapeAttr(serverDefaults.authServerUrl || '')}">
+            <button class="ghost-button" type="button" data-discover>识别</button>
+          </div>
+          <small class="form-hint">填写 Yggdrasil API 根地址，例如 https://littleskin.cn/api/yggdrasil，不用带 /authserver。</small>
+        </div>
         <label class="form-field"><span>服务器名称</span><input class="text-control" data-server-name maxlength="32" autocomplete="off" value=""></label>
-        <label class="form-field"><span>认证服务器地址</span><input class="text-control" data-server-url autocomplete="off" spellcheck="false" value="${escapeAttr(serverDefaults.authServerUrl || '')}"><small class="form-hint">填写 Yggdrasil API 根地址，例如 https://auth.example.com/api/yggdrasil。</small></label>
         <label class="form-field"><span>用户名或邮箱</span><input class="text-control" data-username autocomplete="username" spellcheck="false"></label>
         <label class="form-field"><span>密码</span><input class="text-control" type="password" data-password autocomplete="current-password"></label>
-        <p class="modal-note">登录成功后令牌会写入本地加密保管库，只在启动游戏时使用。</p>
+        <p class="modal-note">登录成功后令牌会写入本地加密保管库，角色皮肤会从认证服务器同步，只在启动游戏时使用。</p>
         <p class="form-error" data-error hidden></p>
         <div class="modal-actions"><button class="ghost-button" type="button" data-cancel>取消</button><button class="ghost-button primary" type="button" data-submit>登录并添加</button></div>
       </div>`;
+    const urlInput = panel.querySelector('[data-server-url]');
+    const nameInput = panel.querySelector('[data-server-name]');
+    const discoverButton = panel.querySelector('[data-discover]');
     const submit = panel.querySelector('[data-submit]');
     panel.querySelector('[data-close]').addEventListener('click', close);
     panel.querySelector('[data-cancel]').addEventListener('click', close);
-    panel.querySelector('[data-server-name]').focus();
+    urlInput.focus();
+
+    discoverButton.addEventListener('click', async () => {
+      const serverUrl = urlInput.value.trim();
+      if (!serverUrl) {
+        showFormError(panel, '请先填写认证服务器地址');
+        urlInput.focus();
+        return;
+      }
+      discoverButton.disabled = true;
+      discoverButton.textContent = '识别中…';
+      showFormError(panel, '');
+      try {
+        const meta = await api.yggdrasilMeta(serverUrl);
+        urlInput.value = meta.serverUrl || serverUrl;
+        if (meta.serverName) {
+          nameInput.value = meta.serverName;
+          toast(`已识别认证服务器：${meta.serverName}`);
+        } else if (meta.implementationName) {
+          nameInput.value = meta.implementationName;
+          toast(`已连接认证服务器：${meta.implementationName}`);
+        } else {
+          toast('已连接认证服务器，请手动填写名称');
+        }
+      } catch (error) {
+        showFormError(panel, error.message);
+      } finally {
+        discoverButton.disabled = false;
+        discoverButton.textContent = '识别';
+      }
+    });
+
     submit.addEventListener('click', async () => {
-      const serverName = panel.querySelector('[data-server-name]').value.trim();
-      const serverUrl = panel.querySelector('[data-server-url]').value.trim();
+      const serverName = nameInput.value.trim();
+      const serverUrl = urlInput.value.trim();
       const username = panel.querySelector('[data-username]').value.trim();
       const password = panel.querySelector('[data-password]').value;
-      if (!serverName || !serverUrl || !username || !password) {
-        showFormError(panel, '请填写服务器名称、地址、用户名和密码');
+      if (!serverUrl || !username || !password) {
+        showFormError(panel, '请填写认证服务器地址、用户名和密码');
         return;
       }
       submit.disabled = true;
+      submit.textContent = '登录中…';
       showFormError(panel, '');
       try {
         const accountsState = await api.yggdrasil({ serverName, serverUrl, username, password });
@@ -301,6 +364,7 @@ function openYggdrasilAccount() {
       } catch (error) {
         showFormError(panel, error.message);
         submit.disabled = false;
+        submit.textContent = '登录并添加';
       }
     });
   });
@@ -308,9 +372,10 @@ function openYggdrasilAccount() {
 
 function friendlyAuthError(error) {
   const message = typeof error === 'string' ? error : String(error?.message || '登录失败');
-  if (/microsoft client id/i.test(message)) return '未配置 Microsoft 应用 ID，请先填写启动器配置中的 accounts.microsoftClientId。';
+  if (/invalid_client|AADSTS700016/i.test(message)) return '配置的 Microsoft 应用 ID 无效；可以清空 accounts.microsoftClientId，改用启动器内置的公开登录。';
   if (/expired_token|code has expired/i.test(message)) return '设备代码已过期，请重新获取。';
-  if (/invalid_grant|invalid_client/i.test(message)) return '微软拒绝了这次授权，请检查应用配置或稍后重试。';
+  if (/invalid_grant/i.test(message)) return '微软授权已失效，请重新获取设备代码。';
+  if (/authorization_declined/i.test(message)) return '已在浏览器中取消 Microsoft 授权。';
   return message;
 }
 
@@ -339,7 +404,7 @@ function openMicrosoftAccount() {
       const message = friendlyAuthError(rawMessage);
       body.innerHTML = `
         <div class="form-error">${escapeText(message)}</div>
-        <p class="modal-note">如果无法连接微软服务，请检查网络，以及启动器配置中的 Microsoft 应用 ID。</p>
+        <p class="modal-note">如果无法连接微软服务，请检查网络后重试；自定义 Azure 应用时再核对 accounts.microsoftClientId。</p>
         <div class="modal-actions"><button class="ghost-button" type="button" data-back>关闭</button><button class="ghost-button primary" type="button" data-retry>重新获取</button></div>`;
       body.querySelector('[data-back]').addEventListener('click', close);
       body.querySelector('[data-retry]').addEventListener('click', start);
@@ -356,6 +421,8 @@ function openMicrosoftAccount() {
         const result = await api.microsoftPoll(deviceCode);
         if (!active) return;
         if (result.pending) {
+          if (result.interval) pollSeconds = Math.max(5, Number(result.interval) || pollSeconds);
+          else if (result.error === 'slow_down') pollSeconds += 5;
           schedule(Math.max(5, pollSeconds) * 1000);
           return;
         }
@@ -372,8 +439,9 @@ function openMicrosoftAccount() {
       const userCode = code.user_code || code.userCode || '';
       const directUri = code.verification_uri_complete || code.verificationUriComplete || '';
       const uri = directUri || code.verification_uri || code.verificationUri || 'https://www.microsoft.com/link';
+      const expiresMinutes = Math.max(1, Math.round((Number(code.expires_in) || 900) / 60));
       body.innerHTML = `
-        <p class="modal-note">请在浏览器中打开下面的地址，输入设备代码完成微软授权。</p>
+        <p class="modal-note">请在浏览器中打开下面的地址，输入设备代码完成微软授权（约 ${expiresMinutes} 分钟内有效）。</p>
         <a class="device-link" href="${escapeAttr(uri)}" target="_blank" rel="noreferrer noopener">${escapeText(uri)}</a>
         <div class="device-code-row">
           <code class="device-code" data-code>${escapeText(userCode)}</code>

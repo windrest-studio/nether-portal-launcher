@@ -54,10 +54,11 @@ curl -s http://127.0.0.1:34317/api/health
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | `GET` | `/api/accounts` | 列出公开账户资料，不包含令牌 |
-| `POST` | `/api/accounts` | 执行 `offline`、`select`、`remove` 动作 |
+| `POST` | `/api/accounts` | 执行 `offline`、`select`、`remove`、`refresh` 动作 |
 | `POST` | `/api/accounts/microsoft/device` | 申请 Microsoft 设备码登录信息 |
 | `POST` | `/api/accounts/microsoft/poll` | 使用设备码轮询登录结果 |
 | `POST` | `/api/accounts/yggdrasil` | 添加兼容 Yggdrasil 的外部认证账户 |
+| `POST` | `/api/accounts/yggdrasil/meta` | 读取 Yggdrasil API 根地址的元数据与服务器名称 |
 
 离线账户请求体：
 
@@ -70,7 +71,22 @@ curl -s http://127.0.0.1:34317/api/health
 }
 ```
 
-设备码轮询请求体为 `{ "deviceCode": "..." }`；登录完成后账户自动写入保管库，返回公开账户列表。
+设备码轮询请求体为 `{ "deviceCode": "..." }`；登录完成后账户自动写入保管库，返回公开账户列表。刷新令牌使用 `{ "action": "refresh", "id": "账户 ID" }`。
+
+外置登录请求体：
+
+```json
+{
+  "serverName": "LittleSkin",
+  "serverUrl": "https://littleskin.cn/api/yggdrasil",
+  "username": "user@example.com",
+  "password": "******"
+}
+```
+
+`serverUrl` 填写 Yggdrasil API 根地址即可，后端会在其后拼接 `/authserver`、`/sessionserver`；即使误填带 `/authserver` 的地址也会自动去掉。`serverName` 可留空，后端会先读取根地址元数据并自动填入。元数据探测请求体为 `{ "serverUrl": "..." }`。
+
+微软设备码登录在 `accounts.microsoftClientId` 留空时使用 Minecraft 官方启动器的公开 Live Connect 客户端编号；填入 Azure 应用 GUID 时改走 `login.microsoftonline.com/<tenant>/oauth2/v2.0` 设备码流程。登录成功后保存 Microsoft 令牌、Xbox / Minecraft 档案与皮肤 PNG 数据，并记录 `expiresAt`。
 
 ## Minecraft 版本与启动
 

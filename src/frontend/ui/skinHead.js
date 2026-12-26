@@ -71,16 +71,11 @@ function setHead(node, src) {
 
 export function skinTextureUrl(account) {
   if (account?.skin) return account.skin;
-  if (account?.type === 'microsoft' && account.uuid) return `https://crafatar.com/skins/${account.uuid}`;
   return DEFAULT_SKIN;
 }
 
 export function headSource(account) {
-  if (account?.skin) return { kind: 'texture', url: account.skin };
-  if (account?.type === 'microsoft' && account.uuid) {
-    return { kind: 'image', url: `https://crafatar.com/avatars/${account.uuid}?size=64&overlay` };
-  }
-  return { kind: 'texture', url: DEFAULT_SKIN };
+  return { kind: 'texture', url: skinTextureUrl(account) };
 }
 
 export function paintSkinHead(node, account) {

@@ -5,7 +5,8 @@
 - 账户数据统一经过保管库服务写入 `.runtime/accounts.vault.json`，文件内容为加密结果。
 - Microsoft 登录令牌与外部认证令牌不写入普通状态文件，也不进入 `GET /api/state` 或 `GET /api/accounts` 的返回体。
 - 保管库口令优先从环境变量 `NPL_VAULT_PASSPHRASE` 读取，不写入仓库或配置文件。
-- 公开账户列表只包含名称、类型、UUID、登录方式说明与公开皮肤信息。
+- 公开账户列表只包含名称、类型、UUID、登录方式说明、公开皮肤信息与令牌状态，不返回 `accessToken`、`refreshToken` 或内部客户端编号。
+- 微软、外置登录和离线皮肤会在登录时下载为 PNG data URL 后存入加密保管库，头像裁剪读取本地副本，不依赖第三方头像服务。
 
 ## 本地服务访问控制
 
