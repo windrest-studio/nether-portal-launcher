@@ -7,7 +7,7 @@
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
 | Worker | <https://npl-preview.cragrest.workers.dev> | 自带静态页面与同源 `/api/accounts/*` 接口 |
-| Pages | <https://nether-portal-launcher.pages.dev> | 静态页面，账户接口跨源请求 Worker |
+| Pages | <https://nether-portal-launcher.pages.dev> | 静态页面，`/api/*` 由 Pages Function 同源转发到 Worker |
 
 在线预览支持离线账号、微软设备码登录与 Yggdrasil 外置登录。微软和 Yggdrasil 登录完成后只保留公开账户信息，不保存 `accessToken`、`refreshToken` 等凭据，因此“刷新令牌”操作在预览环境中不可用。其他下载、实例与启动类操作仍读取前端内置数据，不代表本地服务端状态。
 
@@ -18,7 +18,7 @@ cloudflare/
 ├─ public/index.html       在线预览页面（单文件，由本地构建结果整理而来）
 ├─ src/worker.js           Worker 入口：静态页面、账户接口、Durable Object 存取
 ├─ scripts/build-page.mjs  把 public/index.html 生成为 src/page.js
-├─ scripts/build-pages.mjs 生成 Pages 发布目录 dist/
+├─ scripts/build-pages.mjs 生成 Pages 发布目录 dist/（含静态资源与转发入口 _worker.js）
 └─ wrangler.jsonc          Worker 名称、Durable Object 与兼容配置
 ```
 
@@ -35,11 +35,12 @@ npx wrangler@4.177.0 pages deploy cloudflare/dist --project-name nether-portal-l
 
 本地部署需要设置 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`。Token 需要具备 Workers Scripts 与 Cloudflare Pages 的编辑权限。
 
-## 会话与跨源
+## 会话与接口转发
 
-- Worker 同源访问时用 `HttpOnly` Cookie 保存会话标识。
-- Pages 跨源访问时由页面在 `localStorage` 生成会话标识，并通过 `x-npl-session` 请求头发送；Worker 按该标识隔离 Durable Object 中的账户列表。
-- Worker 的账户接口只接受同源或页面发起的 JSON 请求，不保存账号密码与刷新令牌。
+- 页面在 `localStorage` 保存会话标识 `npl_preview_session`，请求账户接口时通过 `x-npl-session` 请求头携带；Worker 按该标识隔离 Durable Object 中的账户列表。
+- Pages 部署的 `_worker.js` 把同源 `/api/*` 请求转发给 Worker，其他路径交回静态资源，因此页面不需要直接请求 `workers.dev`，也不受跨源限制影响。
+- 直接访问 Worker 时同样优先使用请求头，`HttpOnly` Cookie 仅作兼容。
+- 账户接口只返回公开账户信息，不保存账号密码与刷新令牌。
 
 ## GitHub Actions
 

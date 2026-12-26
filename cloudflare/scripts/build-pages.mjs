@@ -13,4 +13,26 @@ await writeFile(resolve(out, '_headers'), [
   '  X-Frame-Options: DENY',
   ''
 ].join('\n'));
+await writeFile(resolve(out, '_worker.js'), `const WORKER_ORIGIN = 'https://npl-preview.cragrest.workers.dev';
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/')) {
+      const origin = env.NPL_WORKER_ORIGIN || WORKER_ORIGIN;
+      const target = new URL(url.pathname + url.search, origin);
+      const headers = new Headers(request.headers);
+      headers.delete('host');
+      const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+      return fetch(new Request(target.toString(), {
+        method: request.method,
+        headers,
+        body: hasBody ? request.body : undefined,
+        redirect: 'manual'
+      }));
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
+`);
 console.log('Built cloudflare/dist');

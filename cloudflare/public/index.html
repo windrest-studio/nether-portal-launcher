@@ -2518,9 +2518,7 @@ window.__NPL_FIXTURES__ = {"state":{"app":{"name":"Nether Portal Launcher","vers
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
   const fail = (message, status = 400) => json({ error: message }, status);
 
-  const ACCOUNT_API_BASE = window.__NPL_API_BASE__ !== undefined
-    ? window.__NPL_API_BASE__
-    : (location.hostname.endsWith('.pages.dev') ? 'https://npl-preview.cragrest.workers.dev' : '');
+  const ACCOUNT_API_BASE = window.__NPL_API_BASE__ !== undefined ? window.__NPL_API_BASE__ : '';
   const accountSessionId = (() => {
     const key = 'npl_preview_session';
     try {

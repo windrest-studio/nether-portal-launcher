@@ -39,6 +39,7 @@ jobs:
         run: |
           node cloudflare/scripts/build-page.mjs
           node cloudflare/scripts/build-pages.mjs
+          node --check cloudflare/dist/_worker.js
 
       - name: Validate Worker bundle
         run: npx --yes wrangler@4.177.0 deploy --dry-run --config cloudflare/wrangler.jsonc --outdir /tmp/npl-worker-dist
