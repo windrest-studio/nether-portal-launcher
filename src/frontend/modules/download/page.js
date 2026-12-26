@@ -251,13 +251,14 @@ function wireGameCard(card, version) {
       }
     }, 600);
     try {
-      await api.install(version.id);
+      const result = await api.install(version.id);
+      const preview = Boolean(result?.preview);
       fill.style.width = '100%';
-      text.textContent = '已安装';
+      text.textContent = preview ? '已下载' : '已安装';
       downloadButton.classList.remove('is-progress');
       downloadButton.classList.add('is-installed');
       setState({ installedVersions: [...appState.installedVersions, { versionId: version.id, installedAt: new Date().toISOString() }] });
-      toast(`${version.id}下载完毕`);
+      toast(preview ? `${version.id} 客户端已保存到浏览器下载` : `${version.id}下载完毕`);
       if (selectedLoader !== 'none') setTimeout(() => toast(`${selectedLoader} 加载器安装尚未接入，当前仅安装原版文件`, 5200), 260);
     } catch (error) {
       downloadButton.classList.remove('is-progress');

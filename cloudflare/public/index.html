@@ -2877,11 +2877,7 @@ window.__NPL_FIXTURES__ = {"state":{"app":{"name":"Nether Portal Launcher","vers
       const versionId = String(body.versionId || '');
       return json({ versionId, fileCount: 12, items: [{ name: 'client.jar', size: 28100000 }, { name: 'libraries', size: 18400000 }] });
     },
-    'POST /api/minecraft/install': body => {
-      const versionId = String(body.versionId || '');
-      if (versionId && !installed.some(item => item.versionId === versionId)) installed.push({ versionId, installedAt: nowIso() });
-      return json({ versionId, files: 12 });
-    },
+    'POST /api/minecraft/install': body => previewInstallGame(body),
     'POST /api/minecraft/launch-plan': () => json({
       java: { version: 'Java 21.0.4', executable: 'java' },
       classpath: new Array(24).fill('library'),
@@ -2988,6 +2984,105 @@ window.__NPL_FIXTURES__ = {"state":{"app":{"name":"Nether Portal Launcher","vers
   function previewFindResource(id, category) {
     const list = F.resources[category] || [];
     return list.find(item => item.id === id) || null;
+  }
+
+  async function previewInstallGame(body) {
+    const versionId = String(body.versionId || '').trim();
+    if (!versionId) throw new Error('缺少游戏版本 ID');
+    if (installed.some(item => item.versionId === versionId)) return json({ versionId, files: 0, preview: true, alreadyInstalled: true });
+    const versionInfo = (F.versions || []).find(item => item.id === versionId);
+    if (!versionInfo || !versionInfo.url) throw new Error('找不到这个版本的清单地址');
+    const job = {
+      id: uid(),
+      type: 'game',
+      name: versionId,
+      status: 'queued',
+      progress: 0,
+      receivedBytes: 0,
+      totalBytes: 0,
+      speedBytesPerSecond: 0,
+      createdAt: nowIso(),
+      updatedAt: nowIso()
+    };
+    jobs.push(job);
+    const controller = new AbortController();
+    const cancelWatcher = setInterval(() => {
+      if (job.status === 'cancelled') controller.abort();
+    }, 120);
+    try {
+      job.status = 'downloading';
+      job.updatedAt = nowIso();
+      const metaResponse = await originalFetch(versionInfo.url, { headers: { accept: 'application/json' }, signal: controller.signal });
+      if (!metaResponse.ok) throw new Error(`游戏版本清单获取失败（${metaResponse.status}）`);
+      const meta = await metaResponse.json();
+      const client = meta && meta.downloads && meta.downloads.client;
+      if (!client || !client.url) throw new Error('这个版本没有可下载的客户端文件');
+      job.filename = `${versionId}-client.jar`;
+      job.totalBytes = Number(client.size || 0);
+      job.updatedAt = nowIso();
+      const fileResponse = await originalFetch(client.url, { signal: controller.signal });
+      if (!fileResponse.ok) throw new Error(`客户端下载失败（${fileResponse.status}）`);
+      const total = Number(fileResponse.headers.get('content-length') || job.totalBytes || 0);
+      job.totalBytes = total;
+      const reader = fileResponse.body.getReader();
+      const chunks = [];
+      let received = 0;
+      let speed = 0;
+      let sampleTime = performance.now();
+      let sampleBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (job.status === 'cancelled') {
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        chunks.push(value);
+        received += value.byteLength;
+        const now = performance.now();
+        if (now - sampleTime >= 200) {
+          speed = ((received - sampleBytes) * 1000) / (now - sampleTime);
+          sampleTime = now;
+          sampleBytes = received;
+        }
+        job.receivedBytes = received;
+        job.speedBytesPerSecond = Math.round(speed);
+        job.progress = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
+        job.updatedAt = nowIso();
+      }
+      if (job.status === 'cancelled') throw new Error('已取消下载');
+      const blob = new Blob(chunks, { type: fileResponse.headers.get('content-type') || 'application/java-archive' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = job.filename;
+      anchor.rel = 'noopener';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+      job.receivedBytes = received;
+      job.totalBytes = total || received;
+      job.progress = 100;
+      job.speedBytesPerSecond = 0;
+      job.status = 'complete';
+      job.updatedAt = nowIso();
+      if (!installed.some(item => item.versionId === versionId)) installed.push({ versionId, installedAt: nowIso() });
+      return json({ versionId, files: 1, preview: true, job: clone(job), filename: job.filename });
+    } catch (error) {
+      if (job.status === 'cancelled') {
+        job.error = '已取消下载';
+        job.updatedAt = nowIso();
+        throw new Error('已取消下载');
+      }
+      job.status = 'failed';
+      job.error = error && error.message ? error.message : '下载失败';
+      job.updatedAt = nowIso();
+      throw error;
+    } finally {
+      clearInterval(cancelWatcher);
+    }
   }
 
   async function previewInstallResource(body) {
@@ -18782,13 +18877,14 @@ function wireGameCard(card, version) {
       }
     }, 600);
     try {
-      await api.install(version.id);
+      const result = await api.install(version.id);
+      const preview = Boolean(result?.preview);
       fill.style.width = "100%";
-      text.textContent = "\u5DF2\u5B89\u88C5";
+      text.textContent = preview ? "\u5DF2\u4E0B\u8F7D" : "\u5DF2\u5B89\u88C5";
       downloadButton.classList.remove("is-progress");
       downloadButton.classList.add("is-installed");
       setState({ installedVersions: [...appState.installedVersions, { versionId: version.id, installedAt: (/* @__PURE__ */ new Date()).toISOString() }] });
-      toast(`${version.id}\u4E0B\u8F7D\u5B8C\u6BD5`);
+      toast(preview ? `${version.id} \u5BA2\u6237\u7AEF\u5DF2\u4FDD\u5B58\u5230\u6D4F\u89C8\u5668\u4E0B\u8F7D` : `${version.id}\u4E0B\u8F7D\u5B8C\u6BD5`);
       if (selectedLoader !== "none") setTimeout(() => toast(`${selectedLoader} \u52A0\u8F7D\u5668\u5B89\u88C5\u5C1A\u672A\u63A5\u5165\uFF0C\u5F53\u524D\u4EC5\u5B89\u88C5\u539F\u7248\u6587\u4EF6`, 5200), 260);
     } catch (error) {
       downloadButton.classList.remove("is-progress");
