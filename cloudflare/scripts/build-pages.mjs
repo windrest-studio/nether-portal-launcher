@@ -13,7 +13,7 @@ await writeFile(resolve(out, '_headers'), [
   '  X-Frame-Options: DENY',
   ''
 ].join('\n'));
-await writeFile(resolve(out, '_worker.js'), `const WORKER_ORIGIN = 'https://npl-preview.cragrest.workers.dev';
+await writeFile(resolve(out, '_worker.js'), `const WORKER_ORIGIN = 'https://mc-npl.cragrest.workers.dev';
 
 export default {
   async fetch(request, env) {

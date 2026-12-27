@@ -20,7 +20,7 @@ RELAY_KEY=换成足够长的随机字符串 PORT=8789 node cloudflare/relay/node
 
 ## 接到在线预览
 
-在 Cloudflare Worker `npl-preview` 上配置两个变量/机密：
+在 Cloudflare Worker `mc-npl` 上配置两个变量/机密：
 
 ```bash
 npx wrangler secret put MINECRAFT_RELAY_URL --config cloudflare/wrangler.jsonc

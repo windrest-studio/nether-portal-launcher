@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: https://npl-preview.cragrest.workers.dev
+      url: https://mc-npl.cragrest.workers.dev
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -47,4 +47,4 @@ jobs:
 
       - name: Deploy Pages
         working-directory: cloudflare
-        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name nether-portal-launcher --branch main --commit-dirty=true
+        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name mc-npl --branch main --commit-dirty=true

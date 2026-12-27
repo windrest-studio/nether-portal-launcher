@@ -4,14 +4,14 @@
 
 | 入口 | 地址 |
 | --- | --- |
-| Cloudflare Worker | <https://npl-preview.cragrest.workers.dev> |
-| Cloudflare Pages | <https://nether-portal-launcher.pages.dev> |
+| Cloudflare Worker | <https://mc-npl.cragrest.workers.dev> |
+| Cloudflare Pages | <https://mc-npl.pages.dev> |
 
 两个入口共用 `cloudflare/public/index.html` 作为界面。Worker 提供账户接口；Pages 通过构建时生成的 `_worker.js` 把同源 `/api/*` 请求转发给 Worker。在线预览不会保存微软刷新令牌与外置登录凭据，令牌过期后需要重新登录；其余下载与启动操作仍使用界面内置数据。
 
 ## 部署组成
 
-- **Worker `npl-preview`**：入口为 `cloudflare/src/worker.js`，绑定 `AccountsObject`（SQLite-backed Durable Object）保存当前浏览器会话的公开账户列表。
+- **Worker `mc-npl`**：入口为 `cloudflare/src/worker.js`，绑定 `AccountsObject`（SQLite-backed Durable Object）保存当前浏览器会话的公开账户列表。
 - **Pages `nether-portal-launcher`**：由 `cloudflare/scripts/build-pages.mjs` 生成带 `_worker.js` 的 `dist/` 后直接上传，Pages Function 负责转发 `/api/*` 并返回静态资源。
 - **静态页面**：源文件为 `cloudflare/public/index.html`，构建脚本生成 Worker 内联的 `cloudflare/src/page.js`。
 - **Cloudflare 配置**：`cloudflare/wrangler.jsonc`。
@@ -27,7 +27,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
 
 CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
   npx wrangler@4.177.0 pages deploy cloudflare/dist \
-  --project-name nether-portal-launcher --branch main
+  --project-name mc-npl --branch main
 ```
 
 ## GitHub Actions

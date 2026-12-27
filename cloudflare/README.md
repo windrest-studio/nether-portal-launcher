@@ -1,13 +1,13 @@
 # Cloudflare 在线预览
 
-本目录提供下界启动器的云端界面预览与账户登录接口，部署在 `npl-preview` Worker 与 `nether-portal-launcher` Pages 项目上。
+本目录提供下界启动器的云端界面预览与账户登录接口，部署在 `mc-npl` Worker 与 `mc-npl` Pages 项目上。
 
 ## 在线地址
 
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| Worker | <https://npl-preview.cragrest.workers.dev> | 自带静态页面与同源 `/api/accounts/*` 接口 |
-| Pages | <https://nether-portal-launcher.pages.dev> | 静态页面，`/api/*` 由 Pages Function 同源转发到 Worker |
+| Worker | <https://mc-npl.cragrest.workers.dev> | 自带静态页面与同源 `/api/accounts/*` 接口 |
+| Pages | <https://mc-npl.pages.dev> | 静态页面，`/api/*` 由 Pages Function 同源转发到 Worker |
 
 在线预览支持离线账号、微软设备码登录与 Yggdrasil 外置登录。微软和 Yggdrasil 登录完成后只保留公开账户信息，不保存 `accessToken`、`refreshToken` 等凭据，因此“刷新令牌”操作在预览环境中不可用。其他下载、实例与启动类操作仍读取前端内置数据，不代表本地服务端状态。
 
@@ -30,7 +30,7 @@ cloudflare/
 node cloudflare/scripts/build-page.mjs
 node cloudflare/scripts/build-pages.mjs
 npx wrangler@4.177.0 deploy --config cloudflare/wrangler.jsonc
-npx wrangler@4.177.0 pages deploy cloudflare/dist --project-name nether-portal-launcher --branch main
+npx wrangler@4.177.0 pages deploy cloudflare/dist --project-name mc-npl --branch main
 ```
 
 本地部署需要设置 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`。Token 需要具备 Workers Scripts 与 Cloudflare Pages 的编辑权限。

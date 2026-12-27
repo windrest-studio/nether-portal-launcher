@@ -14,8 +14,8 @@
 [![Minecraft](https://img.shields.io/badge/Minecraft-Java%20Edition-62B47A?style=flat-square)](https://www.minecraft.net/)
 [![CI](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/ci.yml)
 [![Deploy Cloudflare](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/deploy-cloudflare.yml/badge.svg?branch=main)](https://github.com/windrest-studio/nether-portal-launcher/actions/workflows/deploy-cloudflare.yml)
-[![Cloudflare Workers](https://img.shields.io/badge/Workers-npl--preview.cragrest.workers.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://npl-preview.cragrest.workers.dev)
-[![Cloudflare Pages](https://img.shields.io/badge/Pages-nether--portal--launcher.pages.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://nether-portal-launcher.pages.dev)
+[![Cloudflare Workers](https://img.shields.io/badge/Workers-mc-npl.cragrest.workers.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://mc-npl.cragrest.workers.dev)
+[![Cloudflare Pages](https://img.shields.io/badge/Pages-mc-npl.pages.dev-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://mc-npl.pages.dev)
 
 </div>
 
@@ -66,8 +66,8 @@
 
 ## 在线预览
 
-- Cloudflare Worker：<https://npl-preview.cragrest.workers.dev>
-- Cloudflare Pages：<https://nether-portal-launcher.pages.dev>
+- Cloudflare Worker：<https://mc-npl.cragrest.workers.dev>
+- Cloudflare Pages：<https://mc-npl.pages.dev>
 
 在线预览由 Cloudflare Worker 的账户接口提供微软设备码登录、Yggdrasil 外置登录与离线账号，账户列表按浏览器会话隔离保存在 Durable Object 中。预览环境不保存刷新令牌和账号密码，令牌过期后需要重新登录；下载、实例与启动等操作仍使用界面内置数据。部署方式与 GitHub Actions 配置见 [部署说明](docs/DEPLOYMENT.md)。
 
