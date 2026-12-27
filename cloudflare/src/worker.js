@@ -92,7 +92,37 @@ async function handleApi(request, env, sid, apiConfig = config) {
   const state = await loadState(env, sid);
 
   if (path === '/api/health' && method === 'GET') {
-    return { ok: true, name: APP_NAME, version: APP_VERSION, time: new Date().toISOString() };
+    const health = { ok: true, name: APP_NAME, version: APP_VERSION, time: new Date().toISOString() };
+    if (url.searchParams.get('probe') !== 'relay') return health;
+    const relay = apiConfig.minecraftRelay;
+    if (!relay || !relay.url) return { ...health, relay: { configured: false } };
+    try {
+      const relayBase = String(relay.url).replace(/\/+$/, '');
+      const response = await fetch(`${relayBase}/api/minecraft-services`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-npl-relay-key': relay.secret || '',
+          'x-npl-target-path': '/authentication/login_with_xbox'
+        },
+        body: JSON.stringify({ identityToken: 'XBL3.0 x=0;health-check' })
+      });
+      const text = await response.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch {}
+      return {
+        ...health,
+        relay: {
+          configured: true,
+          reachable: response.status !== 502 && response.status !== 503,
+          status: response.status,
+          upstream: data?.error || data?.path || '',
+          json: Boolean(data)
+        }
+      };
+    } catch (error) {
+      return { ...health, relay: { configured: true, reachable: false, error: error?.message || 'relay unreachable' } };
+    }
   }
 
   if (path === '/api/accounts' && method === 'GET') {
