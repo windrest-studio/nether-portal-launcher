@@ -1,0 +1,80 @@
+name: Relay
+
+on:
+  schedule:
+    - cron: '13 */5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mc-npl-relay
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RELAY_KEY: ${{ secrets.RELAY_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Keep Minecraft auth relay online
+        run: |
+          set -euo pipefail
+          test -n "$RELAY_KEY"
+          node cloudflare/relay/node.mjs > /tmp/relay.log 2>&1 &
+          RELAY_PID=$!
+          trap 'kill $RELAY_PID ${SSH_PID:-} 2>/dev/null || true' EXIT
+
+          update_worker() {
+            local url="$1"
+            printf '%s' "$url" | npx --yes wrangler@4.177.0 secret put MINECRAFT_RELAY_URL --config cloudflare/wrangler.jsonc >/dev/null
+            printf '%s' "$RELAY_KEY" | npx --yes wrangler@4.177.0 secret put MINECRAFT_RELAY_SECRET --config cloudflare/wrangler.jsonc >/dev/null
+          }
+
+          for attempt in $(seq 1 200); do
+            : > /tmp/serveo.log
+            ssh -tt -4 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
+              -R 80:localhost:8789 serveo.net > /tmp/serveo.log 2>&1 &
+            SSH_PID=$!
+            URL=""
+            for i in $(seq 1 60); do
+              sleep 1
+              URL=$(grep -ao 'https://[a-z0-9.-]*serveousercontent.com' /tmp/serveo.log | head -1 || true)
+              [ -n "$URL" ] && break
+              kill -0 "$SSH_PID" 2>/dev/null || break
+            done
+            if [ -z "$URL" ]; then
+              echo "未拿到隧道地址，重试"
+              kill "$SSH_PID" 2>/dev/null || true
+              sleep 5
+              continue
+            fi
+            echo "认证中继已上线：$URL"
+            update_worker "$URL" || echo "更新 Worker 中继地址失败，稍后重试"
+            for i in $(seq 1 10); do
+              CODE=$(curl -sS -m 15 -o /tmp/relay-check.json -w '%{http_code}' -X POST "$URL/api/minecraft-services" \
+                -H "x-npl-relay-key: $RELAY_KEY" \
+                -H 'x-npl-target-path: /authentication/login_with_xbox' \
+                -H 'content-type: application/json' \
+                -d '{"identityToken":"XBL3.0 x=0;check"}' || true)
+              echo "中继探测：HTTP $CODE"
+              [ "$CODE" = "401" ] && break
+              sleep 2
+            done
+            wait "$SSH_PID" || true
+            echo "隧道断开，重新连接"
+            sleep 3
+          done
