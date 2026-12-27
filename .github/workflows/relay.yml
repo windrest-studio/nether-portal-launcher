@@ -1,8 +1,8 @@
-name: Relay
+name: Relay Fallback
 
 on:
   schedule:
-    - cron: '13 */5 * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -10,40 +10,66 @@ permissions:
 
 concurrency:
   group: mc-npl-relay
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  relay:
+  fallback:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 360
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       RELAY_KEY: ${{ secrets.RELAY_KEY }}
     steps:
+      - name: Check primary relay
+        id: primary
+        run: |
+          set -euo pipefail
+          HEALTH=$(curl -fsS -m 20 'https://mc-npl.pages.dev/api/health?probe=relay' || true)
+          echo "$HEALTH" | jq -c '{active, relay, relays}' 2>/dev/null || echo 'health response is not JSON'
+          if echo "$HEALTH" | jq -e '.relays[0].reachable == true' >/dev/null 2>&1; then
+            echo "healthy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout
+        if: steps.primary.outputs.healthy != 'true'
         uses: actions/checkout@v7
 
       - name: Setup Node.js
+        if: steps.primary.outputs.healthy != 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
 
-      - name: Keep Minecraft auth relay online
+      - name: Keep fallback relay online while primary is down
+        if: steps.primary.outputs.healthy != 'true'
         run: |
           set -euo pipefail
           test -n "$RELAY_KEY"
+
+          primary_healthy() {
+            local health
+            health=$(curl -fsS -m 20 'https://mc-npl.pages.dev/api/health?probe=relay' || true)
+            echo "$health" | jq -e '.relays[0].reachable == true' >/dev/null 2>&1
+          }
+
           node cloudflare/relay/node.mjs > /tmp/relay.log 2>&1 &
           RELAY_PID=$!
           trap 'kill $RELAY_PID ${SSH_PID:-} 2>/dev/null || true' EXIT
 
           update_worker() {
             local url="$1"
-            printf '%s' "$url" | npx --yes wrangler@4.177.0 secret put MINECRAFT_RELAY_URL --config cloudflare/wrangler.jsonc >/dev/null
+            printf '%s' "$url" | npx --yes wrangler@4.177.0 secret put MINECRAFT_RELAY_FALLBACK_URL --config cloudflare/wrangler.jsonc >/dev/null
             printf '%s' "$RELAY_KEY" | npx --yes wrangler@4.177.0 secret put MINECRAFT_RELAY_SECRET --config cloudflare/wrangler.jsonc >/dev/null
           }
 
           for attempt in $(seq 1 200); do
+            if primary_healthy; then
+              echo "主中继已恢复，结束备用进程"
+              exit 0
+            fi
             : > /tmp/serveo.log
             ssh -tt -4 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
               -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes \
@@ -62,19 +88,32 @@ jobs:
               sleep 5
               continue
             fi
-            echo "认证中继已上线：$URL"
-            update_worker "$URL" || echo "更新 Worker 中继地址失败，稍后重试"
+            echo "备用认证中继已上线：$URL"
+            update_worker "$URL" || echo "更新 Worker 备用中继地址失败，稍后重试"
             for i in $(seq 1 10); do
               CODE=$(curl -sS -m 15 -o /tmp/relay-check.json -w '%{http_code}' -X POST "$URL/api/minecraft-services" \
                 -H "x-npl-relay-key: $RELAY_KEY" \
                 -H 'x-npl-target-path: /authentication/login_with_xbox' \
                 -H 'content-type: application/json' \
                 -d '{"identityToken":"XBL3.0 x=0;check"}' || true)
-              echo "中继探测：HTTP $CODE"
+              echo "备用中继探测：HTTP $CODE"
               [ "$CODE" = "401" ] && break
               sleep 2
             done
+            consecutive=0
+            while kill -0 "$SSH_PID" 2>/dev/null; do
+              sleep 30
+              if primary_healthy; then
+                consecutive=$((consecutive + 1))
+              else
+                consecutive=0
+              fi
+              if [ "$consecutive" -ge 3 ]; then
+                echo "主中继已连续 3 次可用，停止备用隧道"
+                exit 0
+              fi
+            done
             wait "$SSH_PID" || true
-            echo "隧道断开，重新连接"
+            echo "备用隧道断开，重新连接"
             sleep 3
           done

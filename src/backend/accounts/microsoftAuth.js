@@ -48,6 +48,28 @@ export function resolveMicrosoftFlow(config, clientIdOverride = '') {
   };
 }
 
+function relayCandidates(relayConfig) {
+  if (!relayConfig) return [];
+  const list = Array.isArray(relayConfig)
+    ? relayConfig
+    : Array.isArray(relayConfig.relays)
+      ? relayConfig.relays
+      : [relayConfig];
+  const seen = new Set();
+  const candidates = [];
+  for (const item of list) {
+    const url = typeof item?.url === 'string' ? item.url.trim() : '';
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    candidates.push({ ...item, url });
+  }
+  return candidates;
+}
+
+function relayConfigFor(config) {
+  return config?.minecraftRelays || config?.minecraftRelay || null;
+}
+
 function buildRelayRequest(relay, url, options = {}) {
   const target = new URL(url);
   const base = String(relay.url || '').trim();
@@ -68,32 +90,23 @@ function buildRelayRequest(relay, url, options = {}) {
   };
 }
 
-async function requestJson(url, options, context, relay = null) {
-  let response;
-  const target = new URL(url);
-  const useRelay = relay && relay.url && target.origin === 'https://api.minecraftservices.com';
-  try {
-    if (useRelay) {
-      const relayed = buildRelayRequest(relay, url, options);
-      response = await fetch(relayed.endpoint, { ...relayed.init, signal: AbortSignal.timeout(25000) });
-    } else {
-      response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
-    }
-  } catch (error) {
-    if (error?.name === 'TimeoutError') throw new Error('认证服务响应超时，请稍后重试');
-    throw new Error('无法连接认证服务，请检查网络后重试');
-  }
-  const text = await response.text();
-  const contentType = response.headers.get('content-type') || '';
+function isBlockedResponse(text, contentType) {
+  return /The request is blocked|Service unavailable/i.test(text)
+    || (/<html/i.test(text) && !contentType.includes('json'));
+}
+
+function blockedUpstreamError(status) {
+  const error = new Error('Minecraft 服务认证失败：当前在线认证节点被 Microsoft 边缘防护拦截，请稍后重试或改用本地启动器登录。');
+  error.status = status;
+  error.blocked = true;
+  return error;
+}
+
+function parseResponseText(response, text, contentType, context) {
   let json = {};
   try { json = text ? JSON.parse(text) : {}; } catch { json = { message: text }; }
   if (!response.ok) {
-    if (/The request is blocked|Service unavailable/i.test(text) || (/<html/i.test(text) && !contentType.includes('json'))) {
-      const error = new Error('Minecraft 服务认证失败：当前在线节点被 Microsoft 边缘防护拦截。请改用本地启动器登录，或配置非 Cloudflare 认证中继。');
-      error.status = response.status;
-      error.blocked = true;
-      throw error;
-    }
+    if (isBlockedResponse(text, contentType)) throw blockedUpstreamError(response.status);
     const rawMessage = typeof json.message === 'string' && json.message.length <= 400 ? json.message : '';
     const reason = json.error_description || json.errorMessage || json.error || rawMessage || response.statusText;
     const error = new Error(`${context}: ${reason}`);
@@ -102,6 +115,58 @@ async function requestJson(url, options, context, relay = null) {
     throw error;
   }
   return json;
+}
+
+async function requestRelayedJson(relays, url, options, context) {
+  let blockedStatus = 0;
+  let sawTimeout = false;
+  let relayFailure = null;
+  let networkFailure = null;
+  for (const relay of relays) {
+    let response;
+    try {
+      const relayed = buildRelayRequest(relay, url, options);
+      response = await fetch(relayed.endpoint, { ...relayed.init, signal: AbortSignal.timeout(12000) });
+    } catch (error) {
+      if (error?.name === 'TimeoutError') sawTimeout = true;
+      else networkFailure = error;
+      continue;
+    }
+    const text = await response.text();
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok && isBlockedResponse(text, contentType)) {
+      blockedStatus = response.status;
+      continue;
+    }
+    if (!response.ok && [502, 503, 504].includes(response.status)) {
+      let data = null;
+      try { data = JSON.parse(text); } catch {}
+      relayFailure = data?.error || `中继返回 HTTP ${response.status}`;
+      continue;
+    }
+    return parseResponseText(response, text, contentType, context);
+  }
+  if (blockedStatus) throw blockedUpstreamError(blockedStatus);
+  if (relayFailure) throw new Error(`${context}: ${relayFailure}`);
+  if (sawTimeout) throw new Error('认证服务响应超时，请稍后重试');
+  if (networkFailure) throw new Error('无法连接认证服务，请检查网络后重试');
+  throw new Error('无法连接认证服务，请检查网络后重试');
+}
+
+async function requestJson(url, options, context, relay = null) {
+  const target = new URL(url);
+  const relays = relayCandidates(relay);
+  const useRelay = relays.length > 0 && target.origin === 'https://api.minecraftservices.com';
+  if (useRelay) return requestRelayedJson(relays, url, options, context);
+  let response;
+  try {
+    response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
+  } catch (error) {
+    if (error?.name === 'TimeoutError') throw new Error('认证服务响应超时，请稍后重试');
+    throw new Error('无法连接认证服务，请检查网络后重试');
+  }
+  const text = await response.text();
+  return parseResponseText(response, text, response.headers.get('content-type') || '', context);
 }
 
 function describeXstsError(error) {
@@ -155,7 +220,7 @@ export async function pollMicrosoftDeviceCode(config, deviceCode) {
     useDPrefix: flow.useDPrefix,
     flow: flow.kind,
     clientId: flow.clientId,
-    relay: config?.minecraftRelay || null
+    relay: relayConfigFor(config)
   });
   return { pending: false, account: minecraftAccount };
 }
@@ -276,7 +341,7 @@ export async function refreshMicrosoftAccount(config, account) {
     useDPrefix: flow.useDPrefix,
     flow: flow.kind,
     clientId: flow.clientId,
-    relay: config?.minecraftRelay || null
+    relay: relayConfigFor(config)
   });
   return {
     ...fresh,

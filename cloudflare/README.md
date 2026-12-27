@@ -19,7 +19,7 @@ cloudflare/
 ├─ src/worker.js           Worker 入口：静态页面、账户接口、Durable Object 存取
 ├─ scripts/build-page.mjs  把 public/index.html 生成为 src/page.js
 ├─ scripts/build-pages.mjs 生成 Pages 发布目录 dist/（含静态资源与转发入口 _worker.js）
-├─ relay/                  Microsoft 认证中继（Node、Deno 与接口说明）
+├─ relay/                  Microsoft 认证中继（Netlify Functions、Node 与接口说明）
 └─ wrangler.jsonc          Worker 名称、Durable Object 与兼容配置
 ```
 
@@ -45,12 +45,13 @@ npx wrangler@4.177.0 pages deploy cloudflare/dist --project-name mc-npl --branch
 
 ## GitHub Actions
 
-仓库内的两个工作流负责自动化：
+仓库内的工作流负责自动化：
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
 | `CI` | Push 到 `main`、Pull Request、手动触发 | 语法与文案检查、架构检查、单元测试、构建预览资源、Worker 打包校验 |
 | `Deploy Cloudflare` | Push 到 `main` 且改动涉及 `cloudflare/`、账户后端或共享模块，或手动触发 | 构建资源后部署 Worker 与 Pages |
-| `Relay` | 定时每 5 小时、手动触发 | 在 GitHub Actions 中运行 Minecraft 认证中继，通过 SSH 隧道暴露临时 HTTPS 地址并自动更新 Worker Secrets |
+| `Deploy Netlify Relay` | Push 到 `main` 且改动涉及 `cloudflare/relay/`，或手动触发 | 部署 Netlify Functions 主认证中继 |
+| `Relay Fallback` | 定时每 5 分钟、手动触发 | 检查主中继；主中继不可用时才启动 GitHub Actions + Serveo 备用隧道并更新 `MINECRAFT_RELAY_FALLBACK_URL` |
 
-部署工作流需要仓库 Secrets：`CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`；中继工作流额外需要 `RELAY_KEY`。旧的 Pages 项目 `nether-portal-launcher` 已改为 301 跳转到 `https://mc-npl.pages.dev`。
+部署工作流需要仓库 Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`NETLIFY_AUTH_TOKEN`、`NETLIFY_SITE_ID`；备用中继工作流还需要 `RELAY_KEY`。Netlify 站点本身需要在 Functions 环境里配置同值的 `RELAY_KEY`。旧的 Pages 项目 `nether-portal-launcher` 已改为 301 跳转到 `https://mc-npl.pages.dev`。

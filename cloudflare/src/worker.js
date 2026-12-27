@@ -13,10 +13,49 @@ const config = {
   accounts: { microsoftClientId: '', microsoftTenant: 'consumers', microsoftScope: 'XboxLive.signin offline_access' }
 };
 
+function splitRelayUrls(value) {
+  if (typeof value !== 'string') return [];
+  return value.split(/[\s,]+/).map(part => part.trim()).filter(Boolean);
+}
+
 function runtimeConfig(env) {
-  const relayUrl = typeof env?.MINECRAFT_RELAY_URL === 'string' ? env.MINECRAFT_RELAY_URL.trim() : '';
   const relaySecret = typeof env?.MINECRAFT_RELAY_SECRET === 'string' ? env.MINECRAFT_RELAY_SECRET : '';
-  return { ...config, minecraftRelay: relayUrl ? { url: relayUrl, secret: relaySecret } : null };
+  const urls = [...new Set([
+    ...splitRelayUrls(env?.MINECRAFT_RELAY_URL),
+    ...splitRelayUrls(env?.MINECRAFT_RELAY_FALLBACK_URL),
+    ...splitRelayUrls(env?.MINECRAFT_RELAY_EXTRA_URLS)
+  ])];
+  const relays = urls.map(url => ({ url, secret: relaySecret }));
+  return { ...config, minecraftRelay: relays[0] || null, minecraftRelays: relays };
+}
+
+async function probeRelay(relay) {
+  try {
+    const relayBase = String(relay.url).replace(/\/+$/, '');
+    const response = await fetch(`${relayBase}/api/minecraft-services`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-npl-relay-key': relay.secret || '',
+        'x-npl-target-path': '/authentication/login_with_xbox'
+      },
+      body: JSON.stringify({ identityToken: 'XBL3.0 x=0;health-check' }),
+      signal: AbortSignal.timeout(12000)
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch {}
+    const invalidKey = Boolean(data && /invalid relay key|not configured/i.test(String(data.error || '')));
+    return {
+      configured: true,
+      reachable: response.status !== 502 && response.status !== 503 && response.status !== 504 && Boolean(data) && !invalidKey,
+      status: response.status,
+      upstream: data?.error || data?.path || '',
+      json: Boolean(data)
+    };
+  } catch (error) {
+    return { configured: true, reachable: false, error: error?.message || 'relay unreachable' };
+  }
 }
 
 function readSid(request) {
@@ -94,35 +133,18 @@ async function handleApi(request, env, sid, apiConfig = config) {
   if (path === '/api/health' && method === 'GET') {
     const health = { ok: true, name: APP_NAME, version: APP_VERSION, time: new Date().toISOString() };
     if (url.searchParams.get('probe') !== 'relay') return health;
-    const relay = apiConfig.minecraftRelay;
-    if (!relay || !relay.url) return { ...health, relay: { configured: false } };
-    try {
-      const relayBase = String(relay.url).replace(/\/+$/, '');
-      const response = await fetch(`${relayBase}/api/minecraft-services`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-npl-relay-key': relay.secret || '',
-          'x-npl-target-path': '/authentication/login_with_xbox'
-        },
-        body: JSON.stringify({ identityToken: 'XBL3.0 x=0;health-check' })
-      });
-      const text = await response.text();
-      let data = null;
-      try { data = JSON.parse(text); } catch {}
-      return {
-        ...health,
-        relay: {
-          configured: true,
-          reachable: response.status !== 502 && response.status !== 503,
-          status: response.status,
-          upstream: data?.error || data?.path || '',
-          json: Boolean(data)
-        }
-      };
-    } catch (error) {
-      return { ...health, relay: { configured: true, reachable: false, error: error?.message || 'relay unreachable' } };
-    }
+    const relayList = Array.isArray(apiConfig.minecraftRelays) && apiConfig.minecraftRelays.length
+      ? apiConfig.minecraftRelays
+      : (apiConfig.minecraftRelay?.url ? [apiConfig.minecraftRelay] : []);
+    if (!relayList.length) return { ...health, relay: { configured: false } };
+    const results = await Promise.all(relayList.map(probeRelay));
+    const activeIndex = results.findIndex(item => item.reachable);
+    return {
+      ...health,
+      relay: activeIndex >= 0 ? results[activeIndex] : results[0],
+      active: activeIndex >= 0 ? activeIndex : 0,
+      relays: results
+    };
   }
 
   if (path === '/api/accounts' && method === 'GET') {

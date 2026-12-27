@@ -8,36 +8,63 @@
 - `GET /entitlements/mcstore`
 - `GET /minecraft/profile`
 
-## 运行方式
+## 在线预览的部署方式
 
-Node 服务器：
+主中继部署在 Netlify Functions：
+
+- 地址：`https://mc-npl-relay.netlify.app/api/minecraft-services`
+- 函数入口：`cloudflare/relay/netlify/functions/minecraft-services.mjs`
+- 站点配置：`cloudflare/relay/netlify.toml`
+- 自动部署：`.github/workflows/deploy-netlify-relay.yml`
+- Netlify 环境变量：`RELAY_KEY`（Functions 作用域）
+
+代码更新后，推送到 `main` 会自动重新部署 Netlify 中继；也可以在 Actions 里手动触发 `Deploy Netlify Relay`。仓库需要配置 `NETLIFY_AUTH_TOKEN` 与 `NETLIFY_SITE_ID` 两个 Secret。
+
+本地手动部署：
+
+```bash
+cd cloudflare/relay
+npx netlify-cli deploy --prod --dir public --functions netlify/functions \
+  --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --no-build
+```
+
+## Cloudflare Worker 配置
+
+Worker `mc-npl` 读取以下机密：
+
+- `MINECRAFT_RELAY_URL`：主中继根地址，当前为 `https://mc-npl-relay.netlify.app`。
+- `MINECRAFT_RELAY_SECRET`：与中继 `RELAY_KEY` 一致的共享密钥。
+- `MINECRAFT_RELAY_FALLBACK_URL`：可选备用中继根地址，支持逗号或空白分隔多个地址。
+- `MINECRAFT_RELAY_EXTRA_URLS`：可选额外中继根地址，同样支持多个地址。
+
+Worker 按顺序尝试中继：如果某个中继返回 Azure Front Door 的拦截 HTML、自身 5xx 或网络错误，会自动切换到下一个；全部被拦截时返回明确提示。未配置中继时，本地启动器仍直接连接官方接口。
+
+手动设置 Worker Secrets：
+
+```bash
+npx wrangler secret put MINECRAFT_RELAY_URL --config cloudflare/wrangler.jsonc
+npx wrangler secret put MINECRAFT_RELAY_SECRET --config cloudflare/wrangler.jsonc
+npx wrangler secret put MINECRAFT_RELAY_FALLBACK_URL --config cloudflare/wrangler.jsonc
+```
+
+### 备用线路
+
+`.github/workflows/relay.yml` 每 5 分钟检查一次主中继健康状态：
+
+- 主中继正常时直接退出，不启动隧道。
+- 主中继不可用时，在 GitHub Actions runner 上启动 `node.mjs`，通过 Serveo SSH 隧道暴露临时 HTTPS 地址，并用 `wrangler secret put` 写入 `MINECRAFT_RELAY_FALLBACK_URL`；隧道断开会自动重连。
+- 主中继连续 3 次健康检查恢复后，结束备用进程。备用线路只是容灾手段，主链路始终是 Netlify Functions。
+
+健康检查接口会按顺序返回每个中继的状态，`active` 表示当前可用的中继下标：
+
+```text
+GET https://mc-npl.pages.dev/api/health?probe=relay
+```
+
+## 自托管 Node 中继
 
 ```bash
 RELAY_KEY=换成足够长的随机字符串 PORT=8789 node cloudflare/relay/node.mjs
 ```
 
-放到公网时建议放在 HTTPS 反向代理后面，例如 Caddy 或 Nginx。Deno Deploy 可以直接把 `deno.js` 作为入口，并在环境变量里添加 `RELAY_KEY`。
-
-## 接到在线预览
-
-Cloudflare Worker `mc-npl` 读取两个机密：
-
-- `MINECRAFT_RELAY_URL`：中继根地址。
-- `MINECRAFT_RELAY_SECRET`：与中继 `RELAY_KEY` 一致的共享密钥。
-
-可以在仓库 `.github/workflows/relay.yml` 中自动维护：工作流在 GitHub Actions runner 上运行 `node.mjs`，通过 Serveo SSH 隧道暴露临时 HTTPS 地址，拿到地址后用 `wrangler secret put` 写入 Worker，然后持续保持隧道；隧道断开时会自动重连并更新地址。仓库需要配置 `RELAY_KEY` Secret，并使用已有的 `CLOUDFLARE_API_TOKEN` 与 `CLOUDFLARE_ACCOUNT_ID`。
-
-手动配置固定中继时，在 Worker `mc-npl` 上执行：
-
-```bash
-npx wrangler secret put MINECRAFT_RELAY_URL --config cloudflare/wrangler.jsonc
-npx wrangler secret put MINECRAFT_RELAY_SECRET --config cloudflare/wrangler.jsonc
-```
-
-长期使用建议把中继放到自己的 VPS 或 Deno Deploy 上固定域名；Actions + 隧道方案适合当前免费在线预览场景。未配置中继时，本地启动器仍可直接连接官方接口；在线预览会给出明确的拦截提示，不再展示原始 HTML 错误页。
-
-可通过以下接口检查在线预览的 Worker 是否已经能访问中继（返回 `reachable: true` 且上游返回 JSON 401 即正常）：
-
-```text
-GET https://mc-npl.pages.dev/api/health?probe=relay
-```
+放到公网时建议放在 HTTPS 反向代理后面，例如 Caddy 或 Nginx，然后把公网地址填到 `MINECRAFT_RELAY_URL` 或 `MINECRAFT_RELAY_EXTRA_URLS`。

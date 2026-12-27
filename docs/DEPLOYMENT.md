@@ -34,7 +34,8 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
 
 - `.github/workflows/ci.yml`：每次 Push 到 `main`、Pull Request 与手动触发时执行检查、测试与 Worker 打包校验。
 - `.github/workflows/deploy-cloudflare.yml`：Push 到 `main` 且涉及 `cloudflare/`、`src/backend/accounts/`、`src/shared/` 或本工作流时自动部署 Worker 与 Pages，也可以手动触发。
-- `.github/workflows/relay.yml`：每 5 小时运行一次（也可手动触发），在 GitHub Actions 中启动 `cloudflare/relay/node.mjs`，通过 SSH 隧道拿到临时 HTTPS 地址后自动更新 Worker 的 `MINECRAFT_RELAY_URL` 与 `MINECRAFT_RELAY_SECRET`；隧道断开会自动重连。微软接口会拦截 Cloudflare 出口，因此这一步是线上微软登录所必需的。
+- `.github/workflows/deploy-netlify-relay.yml`：Push 到 `main` 且改动涉及 `cloudflare/relay/` 时自动部署 Netlify Functions 主认证中继，也可以手动触发；部署地址为 `https://mc-npl-relay.netlify.app`。
+- `.github/workflows/relay.yml`：每 5 分钟检查一次主中继健康状态。主中继正常时直接退出；只有主中继不可用时才在 GitHub Actions 中启动 `cloudflare/relay/node.mjs`，通过 SSH 隧道暴露临时 HTTPS 地址并更新 Worker 的 `MINECRAFT_RELAY_FALLBACK_URL`，隧道断开会自动重连，主中继恢复后自动结束。微软接口会拦截 Cloudflare 出口，因此线上微软登录依赖这个中继；主中继在 Netlify，Actions 仅为容灾备用。
 
 仓库 Secrets 需要配置：
 
@@ -42,7 +43,11 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
 | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API Token，包含 Workers Scripts 与 Cloudflare Pages 编辑权限 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID |
-| `RELAY_KEY` | Minecraft 认证中继共享密钥，与 Worker 的 `MINECRAFT_RELAY_SECRET` 保持一致 |
+| `NETLIFY_AUTH_TOKEN` | Netlify 个人访问令牌，用于部署 `mc-npl-relay` 站点 |
+| `NETLIFY_SITE_ID` | Netlify `mc-npl-relay` 站点 ID |
+| `RELAY_KEY` | Minecraft 认证中继共享密钥，与 Worker 的 `MINECRAFT_RELAY_SECRET` 及 Netlify 的 `RELAY_KEY` 环境变量保持一致 |
+
+Netlify 站点 `mc-npl-relay` 需要在 Functions 环境（production）中配置 `RELAY_KEY`。Cloudflare Worker `mc-npl` 的 `MINECRAFT_RELAY_URL` 指向 `https://mc-npl-relay.netlify.app`；`relay.yml` 只在主中继异常时更新 `MINECRAFT_RELAY_FALLBACK_URL`。
 
 ## 相关文档
 

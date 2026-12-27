@@ -274,3 +274,68 @@ test('yggdrasil errors are readable and validate/refresh hit authserver endpoint
     stub.restore();
   }
 });
+test('microsoft relay falls back to the next relay when an upstream edge blocks one', async () => {
+  const config = {
+    ...baseConfig(),
+    minecraftRelays: [
+      { url: 'https://relay-a.example', secret: 'relay-key' },
+      { url: 'https://relay-b.example', secret: 'relay-key' }
+    ]
+  };
+  const relayPath = (init) => new Headers(init.headers).get('x-npl-target-path');
+  const routes = [
+    ['https://login.live.com/oauth20_token.srf', () => jsonResponse({ access_token: 'EwD-ticket', refresh_token: 'refresh', expires_in: 3600 })],
+    ['https://user.auth.xboxlive.com/user/authenticate', () => jsonResponse({ Token: 'xbox-token', DisplayClaims: { xui: [{ uhs: 'user-hash' }] } })],
+    ['https://xsts.auth.xboxlive.com/xsts/authorize', () => jsonResponse({ Token: 'xsts-token' })],
+    ['https://relay-a.example/api/minecraft-services', () => new Response('<!DOCTYPE html><html><title>Service unavailable</title><h2>The request is blocked.</h2></html>', { status: 403, headers: { 'content-type': 'text/html' } })],
+    ['https://relay-b.example/api/minecraft-services', (url, init) => {
+      if (relayPath(init) === '/authentication/login_with_xbox') return jsonResponse({ access_token: 'mc-token' });
+      if (relayPath(init) === '/entitlements/mcstore') return jsonResponse({ items: [{ name: 'game_minecraft' }] });
+      if (relayPath(init) === '/minecraft/profile') return jsonResponse({
+        id: '11111111-2222-3333-4444-555555555555',
+        name: 'RelayUser',
+        skins: [{ state: 'ACTIVE', url: 'https://textures.minecraft.net/texture/skin.png', variant: 'SLIM' }]
+      });
+      return jsonResponse({ error: 'bad target' }, 400);
+    }],
+    ['https://textures.minecraft.net/texture/skin.png', () => new Response(PNG, { status: 200, headers: { 'content-type': 'image/png' } })]
+  ];
+  const stub = installFetch(routes);
+  try {
+    const result = await pollMicrosoftDeviceCode(config, 'device-1');
+    assert.equal(result.pending, false);
+    assert.equal(result.account.name, 'RelayUser');
+    assert.equal(result.account.accessToken, 'mc-token');
+    const relayCalls = stub.calls.filter(call => call.url.includes('relay-'));
+    assert.ok(relayCalls.some(call => call.url.startsWith('https://relay-a.example') && call.url.includes('/api/minecraft-services')));
+    assert.ok(relayCalls.some(call => call.url.startsWith('https://relay-b.example') && call.url.includes('/api/minecraft-services')));
+    const fallbackCall = relayCalls.find(call => call.url.startsWith('https://relay-b.example') && new Headers(call.init.headers).get('x-npl-target-path') === '/authentication/login_with_xbox');
+    assert.equal(new Headers(fallbackCall.init.headers).get('x-npl-relay-key'), 'relay-key');
+    assert.equal(new Headers(fallbackCall.init.headers).get('accept'), 'application/json');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('microsoft relay reports a blocked error when every relay is blocked', async () => {
+  const config = {
+    ...baseConfig(),
+    minecraftRelay: { url: 'https://relay-a.example', secret: 'relay-key' }
+  };
+  const routes = [
+    ['https://login.live.com/oauth20_token.srf', () => jsonResponse({ access_token: 'EwD-ticket', refresh_token: 'refresh', expires_in: 3600 })],
+    ['https://user.auth.xboxlive.com/user/authenticate', () => jsonResponse({ Token: 'xbox-token', DisplayClaims: { xui: [{ uhs: 'user-hash' }] } })],
+    ['https://xsts.auth.xboxlive.com/xsts/authorize', () => jsonResponse({ Token: 'xsts-token' })],
+    ['https://relay-a.example/api/minecraft-services', () => new Response('<html><body>The request is blocked.</body></html>', { status: 403, headers: { 'content-type': 'text/html' } })]
+  ];
+  const stub = installFetch(routes);
+  try {
+    await assert.rejects(() => pollMicrosoftDeviceCode(config, 'device-1'), (error) => {
+      assert.equal(error.blocked, true);
+      assert.match(error.message, /边缘防护拦截/);
+      return true;
+    });
+  } finally {
+    stub.restore();
+  }
+});
